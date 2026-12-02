@@ -93,6 +93,17 @@ class LoginAndPasswordResetTest extends TestCase
         Notification::assertNothingSent();
     }
 
+    public function test_mail_server_failure_shows_friendly_error_instead_of_crashing(): void
+    {
+        $student = User::factory()->create();
+        config(['mail.default' => 'smtp', 'mail.mailers.smtp.host' => '127.0.0.1', 'mail.mailers.smtp.port' => 1]);
+
+        $this->from(route('password.request'))
+            ->post(route('password.email'), ['email' => $student->email])
+            ->assertRedirect(route('password.request'))
+            ->assertSessionHasErrors('email');
+    }
+
     public function test_reset_password_page_renders_with_token(): void
     {
         $this->get(route('password.reset', ['token' => 'abc', 'email' => 'a@example.com']))
