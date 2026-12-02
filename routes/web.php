@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BookingController;
+use App\Http\Controllers\PasswordResetController;
 use App\Models\Facility;
 use Illuminate\Support\Facades\Route;
 
@@ -12,19 +13,37 @@ Route::get('/', function () {
     return view('home', compact('facilities'));
 })->name('home');
 
-// Login
-Route::get('/login', [AuthController::class, 'showLogin'])
-    ->name('login');
+// Pages for guests only (logged-in users are sent to the homepage)
+Route::middleware('guest')->group(function () {
+    // Login (max 5 attempts per minute to slow down password guessing)
+    Route::get('/login', [AuthController::class, 'showLogin'])
+        ->name('login');
 
-Route::post('/login', [AuthController::class, 'login'])
-    ->name('login.submit');
+    Route::post('/login', [AuthController::class, 'login'])
+        ->middleware('throttle:5,1')
+        ->name('login.submit');
 
-// Register
-Route::get('/register', [AuthController::class, 'showRegister'])
-    ->name('register');
+    // Register
+    Route::get('/register', [AuthController::class, 'showRegister'])
+        ->name('register');
 
-Route::post('/register', [AuthController::class, 'register'])
-    ->name('register.submit');
+    Route::post('/register', [AuthController::class, 'register'])
+        ->name('register.submit');
+
+    // Forgot / reset password
+    Route::get('/forgot-password', [PasswordResetController::class, 'showForgotForm'])
+        ->name('password.request');
+
+    Route::post('/forgot-password', [PasswordResetController::class, 'sendResetLink'])
+        ->middleware('throttle:5,1')
+        ->name('password.email');
+
+    Route::get('/reset-password/{token}', [PasswordResetController::class, 'showResetForm'])
+        ->name('password.reset');
+
+    Route::post('/reset-password', [PasswordResetController::class, 'reset'])
+        ->name('password.update');
+});
 
 // Logout
 Route::post('/logout', [AuthController::class, 'logout'])
