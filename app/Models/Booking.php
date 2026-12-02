@@ -28,7 +28,8 @@ class Booking extends Model
 
     public function facility(): BelongsTo
     {
-        return $this->belongsTo(Facility::class);
+        // Keep showing the facility name even after it has been deleted
+        return $this->belongsTo(Facility::class)->withTrashed();
     }
 
     public function user(): BelongsTo

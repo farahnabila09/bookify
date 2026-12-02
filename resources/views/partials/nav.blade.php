@@ -1,7 +1,7 @@
 {{--
     Shared top navigation for BOOKIFY.
     Usage: @include('partials.nav', ['active' => 'explore'])
-    Active values: explore, bookings, admin, profile
+    Active values: explore, bookings, profile, admin, facilities, users
 --}}
 @php($active = $active ?? null)
 
@@ -153,6 +153,16 @@
                 <a @class(['site-nav-item', 'active' => $active === 'admin']) href="{{ route('admin.bookings') }}">
                     <span class="site-nav-icon">▦</span>
                     <span>Admin Dashboard</span>
+                </a>
+
+                <a @class(['site-nav-item', 'active' => $active === 'facilities']) href="{{ route('admin.facilities.index') }}">
+                    <span class="site-nav-icon">🏛</span>
+                    <span>Facilities</span>
+                </a>
+
+                <a @class(['site-nav-item', 'active' => $active === 'users']) href="{{ route('admin.users.index') }}">
+                    <span class="site-nav-icon">👥</span>
+                    <span>Users</span>
                 </a>
             @else
                 <a @class(['site-nav-item', 'active' => $active === 'bookings']) href="{{ route('bookings.index') }}">

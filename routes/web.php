@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Controllers\Admin\FacilityController as AdminFacilityController;
+use App\Http\Controllers\Admin\UserController as AdminUserController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BookingController;
 use App\Http\Controllers\PasswordResetController;
@@ -43,7 +45,6 @@ Route::middleware('guest')->group(function () {
 Route::post('/logout', [AuthController::class, 'logout'])
     ->name('logout');
 
-
 // Pages for logged-in users only (guests are sent to the login page)
 Route::middleware('auth')->group(function () {
     // Homepage
@@ -58,16 +59,17 @@ Route::middleware('auth')->group(function () {
         return view('facilities.show', compact('facility'));
     })->name('facilities.show');
 
-    // Booking
-    Route::get('/facilities/{facility}/book', [BookingController::class, 'create'])
-        ->name('bookings.create');
+    // Booking and My Bookings (students only - admins cannot book)
+    Route::middleware('student')->group(function () {
+        Route::get('/facilities/{facility}/book', [BookingController::class, 'create'])
+            ->name('bookings.create');
 
-    Route::post('/facilities/{facility}/book', [BookingController::class, 'store'])
-        ->name('bookings.store');
+        Route::post('/facilities/{facility}/book', [BookingController::class, 'store'])
+            ->name('bookings.store');
 
-    // My Bookings
-    Route::get('/bookings', [BookingController::class, 'index'])
-        ->name('bookings.index');
+        Route::get('/bookings', [BookingController::class, 'index'])
+            ->name('bookings.index');
+    });
 
     // Profile
     Route::get('/profile', [ProfileController::class, 'edit'])
@@ -81,10 +83,22 @@ Route::middleware('auth')->group(function () {
 });
 
 // Pages for admins only
-Route::middleware(['auth', 'admin'])->group(function () {
-    Route::get('/admin/bookings', [BookingController::class, 'adminIndex'])
-        ->name('admin.bookings');
+Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(function () {
+    // Booking requests dashboard
+    Route::get('/bookings', [BookingController::class, 'adminIndex'])
+        ->name('bookings');
 
-    Route::patch('/admin/bookings/{booking}/status', [BookingController::class, 'updateStatus'])
-        ->name('admin.bookings.update');
+    Route::patch('/bookings/{booking}/status', [BookingController::class, 'updateStatus'])
+        ->name('bookings.update');
+
+    // Facility management (CRUD)
+    Route::get('/facilities/{facility}/delete', [AdminFacilityController::class, 'confirmDelete'])
+        ->name('facilities.delete');
+
+    Route::resource('facilities', AdminFacilityController::class)
+        ->except('show');
+
+    // Registered users
+    Route::get('/users', [AdminUserController::class, 'index'])
+        ->name('users.index');
 });

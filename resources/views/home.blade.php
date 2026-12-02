@@ -231,6 +231,14 @@
             font-size: 60px;
         }
 
+        .facility-art .photo {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
         .status {
             position: absolute;
             top: 14px;
@@ -566,7 +574,11 @@
 
                     <div class="facility-art">
 
-                        <span class="emoji">{{ $emoji }}</span>
+                        @if ($facility->image_url)
+                            <img class="photo" src="{{ $facility->image_url }}" alt="{{ $facility->name }}" loading="lazy">
+                        @else
+                            <span class="emoji">{{ $emoji }}</span>
+                        @endif
 
                         @if ($facility->is_available)
                             <span class="status">

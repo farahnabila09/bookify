@@ -137,6 +137,70 @@
 
         .btn:hover { background: var(--primary-dark); }
 
+        .btn.secondary { background: var(--white); color: var(--primary); border: 1px solid #d7deea; }
+        .btn.secondary:hover { background: var(--bg); }
+        .btn.danger { background: var(--red); }
+        .btn.danger:hover { background: #9f1f1f; }
+        .btn.small { padding: 7px 14px; font-size: 13px; border-radius: 8px; }
+
+        .toolbar-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 16px;
+            flex-wrap: wrap;
+            margin-bottom: 18px;
+        }
+
+        .toolbar-row h2 { font-family: 'Source Serif 4', serif; color: var(--primary); font-size: 24px; }
+
+        .search {
+            padding: 10px 14px;
+            border: 1px solid #d7deea;
+            border-radius: 10px;
+            font: inherit;
+            font-size: 14px;
+            min-width: 260px;
+            background: #fff;
+        }
+
+        .search:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 4px rgba(23, 63, 120, .12); }
+
+        .table-wrap { overflow-x: auto; padding: 0; }
+
+        table.data { width: 100%; border-collapse: collapse; font-size: 14px; }
+
+        table.data th {
+            text-align: left;
+            color: var(--muted);
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: .5px;
+            text-transform: uppercase;
+            padding: 14px 18px;
+            background: #f9fbfe;
+            border-bottom: 1px solid var(--line);
+            white-space: nowrap;
+        }
+
+        table.data td { padding: 14px 18px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+        table.data tr:last-child td { border-bottom: 0; }
+        table.data tr:hover td { background: #fbfcfe; }
+        table.data .num { text-align: right; font-variant-numeric: tabular-nums; }
+
+        .pill {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        .pill.yes { background: #e6f6ed; color: #146c43; }
+        .pill.no { background: #fdecec; color: #b42318; }
+        .pill.admin { background: #fff5d6; color: #8a6400; }
+        .pill.student { background: #e8eef8; color: var(--primary); }
+
         .status {
             display: inline-block;
             padding: 5px 12px;

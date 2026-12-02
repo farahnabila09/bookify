@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Booking;
 use App\Models\Facility;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 
 class BookingController extends Controller
 {
@@ -41,14 +42,7 @@ class BookingController extends Controller
                 ->withInput();
         }
 
-        $overlap = Booking::where('facility_id', $facility->id)
-            ->whereDate('booking_date', $validated['booking_date'])
-            ->whereIn('status', ['pending', 'approved'])
-            ->where('start_time', '<', $validated['end_time'])
-            ->where('end_time', '>', $validated['start_time'])
-            ->exists();
-
-        if ($overlap) {
+        if (! $facility->isFreeAt($validated['booking_date'], $validated['start_time'], $validated['end_time'])) {
             return back()
                 ->withErrors([
                     'start_time' => 'This facility already has a booking during the selected time. Please choose another time.',
@@ -74,7 +68,42 @@ class BookingController extends Controller
     {
         $bookings = Booking::with('facility')->latest()->get();
 
-        return view('admin.bookings', compact('bookings'));
+        return view('admin.bookings', [
+            'bookings' => $bookings,
+            'facilityUsage' => $this->facilityUsage(),
+        ]);
+    }
+
+    /**
+     * Bookings per facility (pending + approved), most used first, for the dashboard chart.
+     *
+     * @return Collection<int, array{name: string, total: int, approved: int, pending: int, students: int, deleted: bool}>
+     */
+    private function facilityUsage(): Collection
+    {
+        $studentsPerFacility = Booking::whereIn('status', ['pending', 'approved'])
+            ->groupBy('facility_id')
+            ->selectRaw('facility_id, count(distinct user_id) as students')
+            ->pluck('students', 'facility_id');
+
+        return Facility::withTrashed()
+            ->withCount([
+                'bookings as approved_count' => fn ($query) => $query->where('status', 'approved'),
+                'bookings as pending_count' => fn ($query) => $query->where('status', 'pending'),
+            ])
+            ->get()
+            ->map(fn (Facility $facility) => [
+                'name' => $facility->name,
+                'total' => $facility->approved_count + $facility->pending_count,
+                'approved' => $facility->approved_count,
+                'pending' => $facility->pending_count,
+                'students' => (int) ($studentsPerFacility[$facility->id] ?? 0),
+                'deleted' => $facility->trashed(),
+            ])
+            // Deleted rooms only appear if they were actually used
+            ->reject(fn (array $row) => $row['deleted'] && $row['total'] === 0)
+            ->sortBy([['total', 'desc'], ['name', 'asc']])
+            ->values();
     }
 
     public function updateStatus(Request $request, Booking $booking)

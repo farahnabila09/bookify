@@ -86,6 +86,24 @@
             overflow: hidden;
         }
 
+        .art img {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .admin-note {
+            background: #f3f7fd;
+            border: 1px solid #d7e2f2;
+            color: var(--primary);
+            border-radius: 10px;
+            padding: 12px 16px;
+            font-size: 14px;
+            margin-bottom: 14px;
+        }
+
         .art::after {
             content: "";
             position: absolute;
@@ -290,7 +308,11 @@
             <!-- FACILITY IMAGE -->
 
             <div class="art">
-                🏢
+                @if ($facility->image_url)
+                    <img src="{{ $facility->image_url }}" alt="{{ $facility->name }}">
+                @else
+                    🏢
+                @endif
             </div>
 
             <!-- FACILITY INFORMATION -->
@@ -351,18 +373,28 @@
 
                 <!-- BOOKING NOTICE -->
 
-                <div class="notice">
+                @if (auth()->user()->role !== 'admin')
+                    <div class="notice">
 
-                    <strong>Before submitting your booking</strong>
+                        <strong>Before submitting your booking</strong>
 
-                    Please select your preferred booking date and time.
-                    Your booking request will be submitted for approval.
+                        Please select your preferred booking date and time.
+                        Your booking request will be submitted for approval.
 
-                </div>
+                    </div>
+                @endif
 
                 <!-- BOOKING BUTTON -->
 
-                @if ($facility->is_available)
+                @if (auth()->user()->role === 'admin')
+
+                    <p class="admin-note">You are viewing this page as an admin. Admins manage facilities but cannot make bookings.</p>
+
+                    <a href="{{ route('admin.facilities.edit', $facility) }}" class="button">
+                        Edit this facility
+                    </a>
+
+                @elseif ($facility->is_available)
 
                     <a
                         href="{{ route('bookings.create', $facility) }}"

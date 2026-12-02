@@ -390,6 +390,8 @@
 
     </section>
 
+    @include('admin.partials.usage-chart')
+
     <section>
 
         <div class="section-heading">

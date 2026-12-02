@@ -110,6 +110,15 @@
             margin-bottom: 22px;
         }
 
+        .facility-photo {
+            width: 100%;
+            aspect-ratio: 16 / 10;
+            object-fit: cover;
+            border-radius: 12px;
+            border: 1px solid #ffffff40;
+            margin-bottom: 22px;
+        }
+
         .facility small {
             display: block;
             color: #dbe5f4;
@@ -353,9 +362,13 @@
 
             <aside class="facility">
 
-                <div class="facility-icon">
-                    🏢
-                </div>
+                @if ($facility->image_url)
+                    <img class="facility-photo" src="{{ $facility->image_url }}" alt="{{ $facility->name }}">
+                @else
+                    <div class="facility-icon">
+                        🏢
+                    </div>
+                @endif
 
                 <small>SELECTED FACILITY</small>
 
