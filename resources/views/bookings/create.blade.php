@@ -368,25 +368,7 @@
 
     <!-- NAVIGATION -->
 
-    <nav class="navbar">
-
-        <a href="{{ route('home') }}" class="logo">
-            BOOK<span>IFY</span>
-        </a>
-
-        <div class="nav-links">
-
-            <a href="{{ route('home') }}">
-                Explore
-            </a>
-
-            <a href="{{ route('bookings.index') }}">
-                My Bookings
-            </a>
-
-        </div>
-
-    </nav>
+    @include('partials.nav', ['active' => 'explore'])
 
     <main class="page">
 

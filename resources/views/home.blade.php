@@ -510,32 +510,14 @@
 
     <!-- TOP NAVIGATION -->
 
-    <nav class="bottom-nav">
+    @include('partials.nav', ['active' => 'explore'])
 
-        <div class="nav-brand">
-            BOOK<span>IFY</span>
+    @if (session('success'))
+        <div style="background:#ecfdf3;color:#146c43;border-bottom:1px solid #c6f1d6;padding:14px 8%;font-weight:600;font-size:14px;">
+            ✔ {{ session('success') }}
         </div>
+    @endif
 
-        <div class="nav-links">
-
-            <a class="nav-item active" href="{{ route('home') }}">
-                <span class="nav-icon">⌂</span>
-                <span>Explore</span>
-            </a>
-
-            <a class="nav-item" href="{{ route('bookings.index') }}">
-                <span class="nav-icon">▤</span>
-                <span>My Bookings</span>
-            </a>
-
-            <a class="nav-item" href="#profile"
-               onclick="showComingSoon(event, 'Profile')">
-                <span class="nav-icon">☺</span>
-                <span>Profile</span>
-            </a>
-
-        </div>
-    </nav>
 
     <!-- HERO SECTION -->
 
@@ -549,7 +531,7 @@
             <div class="avatar">👋</div>
         </div>
 
-        <h1>Hi there! 👋<br>What do you need today?</h1>
+        <h1>@auth Hi, {{ \Illuminate\Support\Str::before(auth()->user()->name, ' ') }}! @else Hi there! @endauth 👋<br>What do you need today?</h1>
 
         <p>
             Discover university facilities, check their details

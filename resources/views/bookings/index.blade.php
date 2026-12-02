@@ -127,6 +127,7 @@
     </style>
 </head>
 <body>
+@include('partials.nav', ['active' => 'bookings'])
 <main class="page">
 
     <a class="back" href="{{ route('home') }}">← Back to Explore</a>

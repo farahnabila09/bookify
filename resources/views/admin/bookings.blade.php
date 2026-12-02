@@ -386,18 +386,7 @@
     $rejectedCount = $bookings->where('status', 'rejected')->count();
 @endphp
 
-<header class="navbar">
-    <a href="{{ route('home') }}" class="logo">BOOK<span>IFY</span></a>
-
-    <div class="nav-right">
-        <span class="admin-label">ADMIN PANEL</span>
-
-        <form method="POST" action="{{ route('logout') }}">
-            @csrf
-            <button type="submit" class="logout-btn">Logout</button>
-        </form>
-    </div>
-</header>
+@include('partials.nav', ['active' => 'admin'])
 
 <main class="container">
 
