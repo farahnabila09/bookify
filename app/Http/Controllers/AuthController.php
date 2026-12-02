@@ -45,12 +45,20 @@ class AuthController extends Controller
     }
 
     // Proses pendaftaran akaun
+    // Hanya emel pelajar UPSI dibenarkan mendaftar
     public function register(Request $request)
     {
+        $request->merge([
+            'email' => strtolower(trim((string) $request->input('email'))),
+        ]);
+
         $validated = $request->validate([
             'name' => 'required|string|max:255',
-            'email' => 'required|email|max:255|unique:users,email',
+            'email' => 'required|email|max:255|ends_with:@siswa.upsi.edu.my|unique:users,email',
             'password' => 'required|string|min:8|confirmed',
+        ], [
+            'email.ends_with' => 'Please use your UPSI student email (ending with @siswa.upsi.edu.my).',
+            'email.unique' => 'This email is already registered. Please log in instead.',
         ]);
 
         User::create([
