@@ -1,0 +1,103 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Booking;
+use App\Models\Facility;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+
+class BookingController extends Controller
+{
+
+
+public function index()
+{
+    $bookings = Booking::with('facility')
+        ->latest()
+        ->get();
+
+    return view('bookings.index', compact('bookings'));
+}
+
+    public function create(Facility $facility)
+    {
+        return view('bookings.create', compact('facility'));
+    }
+
+    
+public function store(Request $request, Facility $facility)
+{
+    $validated = $request->validate([
+        'requester_name' => 'required|string|max:255',
+        'requester_email' => 'required|email|max:255',
+        'booking_date' => 'required|date|after_or_equal:today',
+        'start_time' => 'required|date_format:H:i',
+        'end_time' => 'required|date_format:H:i|after:start_time',
+        'purpose' => 'required|string|max:1000',
+    ]);
+
+    if (! $facility->is_available) {
+        return back()
+            ->withErrors([
+                'facility' => 'This facility is currently unavailable.'
+            ])
+            ->withInput();
+    }
+
+    $overlap = Booking::where('facility_id', $facility->id)
+        ->whereDate('booking_date', $validated['booking_date'])
+        ->whereIn('status', ['pending', 'approved'])
+        ->where('start_time', '<', $validated['end_time'])
+        ->where('end_time', '>', $validated['start_time'])
+        ->exists();
+
+    if ($overlap) {
+        return back()
+            ->withErrors([
+                'start_time' => 'This facility already has a booking during the selected time. Please choose another time.'
+            ])
+            ->withInput();
+    }
+
+    Booking::create([
+        ...$validated,
+        'facility_id' => $facility->id,
+        'status' => 'pending',
+    ]);
+
+    return redirect()
+        ->route('home')
+        ->with('success', 'Booking request submitted successfully!');
+
+}
+             
+public function adminIndex()
+{
+    if (!Auth::check() || Auth::user()->role !== 'admin') {
+        abort(403);
+    }
+
+    $bookings = Booking::with('facility')->latest()->get();
+
+    return view('admin.bookings', compact('bookings'));
+}
+
+public function updateStatus(Request $request, Booking $booking)
+{
+    if (!Auth::check() || Auth::user()->role !== 'admin') {
+        abort(403);
+    }
+
+    $validated = $request->validate([
+        'status' => 'required|in:approved,rejected',
+    ]);
+
+    $booking->update([
+        'status' => $validated['status'],
+    ]);
+
+    return redirect()->route('admin.bookings')
+        ->with('success', 'Booking status updated successfully.');
+}
+}
