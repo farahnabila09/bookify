@@ -1,7 +1,7 @@
 {{--
     Shared top navigation for BOOKIFY.
     Usage: @include('partials.nav', ['active' => 'explore'])
-    Active values: explore, bookings, admin
+    Active values: explore, bookings, admin, profile
 --}}
 @php($active = $active ?? null)
 
@@ -159,13 +159,12 @@
                     <span class="site-nav-icon">▤</span>
                     <span>My Bookings</span>
                 </a>
-
-                <a class="site-nav-item" href="#profile"
-                   onclick="event.preventDefault(); alert('Profile feature will be developed in a later phase.');">
-                    <span class="site-nav-icon">☺</span>
-                    <span>Profile</span>
-                </a>
             @endif
+
+            <a @class(['site-nav-item', 'active' => $active === 'profile']) href="{{ route('profile.edit') }}">
+                <span class="site-nav-icon">☺</span>
+                <span>Profile</span>
+            </a>
         @endauth
     </div>
 

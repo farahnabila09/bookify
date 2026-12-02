@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>@yield('title') | BOOKIFY</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=Source+Serif+4:wght@600;700;800&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --bg: #f5f8fd;
+            --white: #ffffff;
+            --ink: #14223b;
+            --muted: #5f6d85;
+            --primary: #173f78;
+            --primary-dark: #0c2750;
+            --red: #c62828;
+            --yellow: #f5c542;
+            --green: #198754;
+            --line: #e4e9f2;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            background: var(--bg);
+            color: var(--ink);
+            font-family: 'IBM Plex Sans', sans-serif;
+            min-height: 100vh;
+        }
+
+        /* Page header band */
+        .page-hero {
+            background: linear-gradient(120deg, var(--primary-dark), var(--primary));
+            color: #fff;
+            padding: 42px 8% 70px;
+        }
+
+        .page-hero .label {
+            display: inline-block;
+            border: 1px solid rgba(255, 255, 255, .3);
+            background: rgba(255, 255, 255, .08);
+            border-radius: 999px;
+            padding: 6px 14px;
+            font-size: 12px;
+            font-weight: 600;
+            letter-spacing: .5px;
+            text-transform: uppercase;
+            margin-bottom: 16px;
+        }
+
+        .page-hero h1 {
+            font-family: 'Source Serif 4', serif;
+            font-size: 38px;
+            margin-bottom: 8px;
+        }
+
+        .page-hero p { color: rgba(255, 255, 255, .8); line-height: 1.6; max-width: 620px; }
+
+        .page {
+            padding: 0 8% 60px;
+            margin-top: -40px;
+        }
+
+        .card {
+            background: var(--white);
+            border: 1px solid var(--line);
+            border-radius: 16px;
+            padding: 28px;
+            box-shadow: 0 8px 30px rgba(20, 34, 59, .06);
+        }
+
+        .card h2 {
+            font-family: 'Source Serif 4', serif;
+            color: var(--primary);
+            font-size: 22px;
+            margin-bottom: 6px;
+        }
+
+        .card .hint { color: var(--muted); font-size: 14px; margin-bottom: 22px; line-height: 1.5; }
+
+        .alert {
+            padding: 13px 16px;
+            border-radius: 10px;
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 20px;
+            line-height: 1.5;
+        }
+
+        .alert.success { background: #ecfdf3; color: #146c43; border: 1px solid #c6f1d6; }
+        .alert.error { background: #fff0f0; color: #b42318; border: 1px solid #fcd4d4; font-weight: 500; }
+
+        .field { margin-bottom: 18px; }
+
+        .field label { display: block; font-weight: 600; font-size: 14px; margin-bottom: 8px; }
+
+        .field input {
+            width: 100%;
+            padding: 12px 14px;
+            border: 1px solid #d7deea;
+            border-radius: 10px;
+            font: inherit;
+            font-size: 15px;
+            color: var(--ink);
+            background: #fff;
+        }
+
+        .field input:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 4px rgba(23, 63, 120, .12);
+        }
+
+        .field input[readonly] { background: var(--bg); color: var(--muted); cursor: not-allowed; }
+        .field input.invalid { border-color: #e5484d; }
+        .field .note { color: var(--muted); font-size: 12px; margin-top: 6px; }
+        .field .error { color: #b42318; font-size: 13px; margin-top: 6px; }
+
+        .btn {
+            display: inline-block;
+            border: 0;
+            border-radius: 10px;
+            padding: 12px 22px;
+            font: inherit;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            text-decoration: none;
+            background: var(--primary);
+            color: #fff;
+            transition: background .2s;
+        }
+
+        .btn:hover { background: var(--primary-dark); }
+
+        .status {
+            display: inline-block;
+            padding: 5px 12px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 700;
+            text-transform: capitalize;
+        }
+
+        .status.pending { background: #fff5d6; color: #8a6400; }
+        .status.approved { background: #e6f6ed; color: #146c43; }
+        .status.rejected { background: #fdecec; color: #b42318; }
+
+        @media (max-width: 767px) {
+            .page-hero { padding: 32px 6% 64px; }
+            .page-hero h1 { font-size: 30px; }
+            .page { padding: 0 5% 40px; }
+            .card { padding: 22px 18px; }
+        }
+
+        @yield('styles')
+    </style>
+</head>
+<body>
+
+@include('partials.nav', ['active' => $active ?? null])
+
+@yield('content')
+
+</body>
+</html>

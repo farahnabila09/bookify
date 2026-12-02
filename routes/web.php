@@ -3,6 +3,7 @@
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BookingController;
 use App\Http\Controllers\PasswordResetController;
+use App\Http\Controllers\ProfileController;
 use App\Models\Facility;
 use Illuminate\Support\Facades\Route;
 
@@ -66,6 +67,16 @@ Route::middleware('auth')->group(function () {
     // My Bookings
     Route::get('/bookings', [BookingController::class, 'index'])
         ->name('bookings.index');
+
+    // Profile
+    Route::get('/profile', [ProfileController::class, 'edit'])
+        ->name('profile.edit');
+
+    Route::patch('/profile', [ProfileController::class, 'update'])
+        ->name('profile.update');
+
+    Route::put('/profile/password', [ProfileController::class, 'updatePassword'])
+        ->name('profile.password');
 });
 
 // Pages for admins only
