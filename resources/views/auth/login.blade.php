@@ -73,5 +73,8 @@
         <button class="btn" type="submit">Log in →</button>
     </form>
 
-    <p class="help">Use your registered UPSI email to sign in.<br>Having trouble? Contact the facility office.</p>
+    <p class="help">
+        First time using BOOKIFY? <a href="{{ route('register') }}" class="link">Register with your UPSI email</a><br>
+        Having trouble? Contact the facility office.
+    </p>
 @endsection

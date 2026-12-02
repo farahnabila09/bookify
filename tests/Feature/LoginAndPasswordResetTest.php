@@ -14,13 +14,13 @@ class LoginAndPasswordResetTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_login_page_shows_forgot_password_and_no_register_link(): void
+    public function test_login_page_shows_forgot_password_and_register_links(): void
     {
         $this->get(route('login'))
             ->assertOk()
             ->assertSee(route('password.request'))
             ->assertSee('Remember me')
-            ->assertDontSee(route('register'));
+            ->assertSee(route('register'));
     }
 
     public function test_student_can_log_in_with_remember_me(): void
