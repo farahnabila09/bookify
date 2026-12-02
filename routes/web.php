@@ -1,13 +1,14 @@
 <?php
 
-use Illuminate\Support\Facades\Route;
-use App\Models\Facility;
-use App\Http\Controllers\BookingController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\BookingController;
+use App\Models\Facility;
+use Illuminate\Support\Facades\Route;
 
 // Homepage
 Route::get('/', function () {
     $facilities = Facility::orderBy('name')->get();
+
     return view('home', compact('facilities'));
 })->name('home');
 
@@ -34,20 +35,25 @@ Route::get('/facilities/{facility}', function (Facility $facility) {
     return view('facilities.show', compact('facility'));
 })->name('facilities.show');
 
-// Booking
-Route::get('/facilities/{facility}/book', [BookingController::class, 'create'])
-    ->name('bookings.create');
+// Pages for logged-in users only
+Route::middleware('auth')->group(function () {
+    // Booking
+    Route::get('/facilities/{facility}/book', [BookingController::class, 'create'])
+        ->name('bookings.create');
 
-Route::post('/facilities/{facility}/book', [BookingController::class, 'store'])
-    ->name('bookings.store');
+    Route::post('/facilities/{facility}/book', [BookingController::class, 'store'])
+        ->name('bookings.store');
 
-// My Bookings
-Route::get('/bookings', [BookingController::class, 'index'])
-    ->name('bookings.index');
+    // My Bookings
+    Route::get('/bookings', [BookingController::class, 'index'])
+        ->name('bookings.index');
+});
 
-// Admin Bookings
-Route::get('/admin/bookings', [BookingController::class, 'adminIndex'])
-    ->name('admin.bookings');
+// Pages for admins only
+Route::middleware(['auth', 'admin'])->group(function () {
+    Route::get('/admin/bookings', [BookingController::class, 'adminIndex'])
+        ->name('admin.bookings');
 
-Route::patch('/admin/bookings/{booking}/status', [BookingController::class, 'updateStatus'])
-    ->name('admin.bookings.update');
+    Route::patch('/admin/bookings/{booking}/status', [BookingController::class, 'updateStatus'])
+        ->name('admin.bookings.update');
+});

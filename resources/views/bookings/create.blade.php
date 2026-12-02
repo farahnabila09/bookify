@@ -478,7 +478,8 @@
                             id="requester_name"
                             type="text"
                             name="requester_name"
-                            value="{{ old('requester_name') }}"
+                            value="{{ auth()->user()->name }}"
+                            readonly
                             placeholder="Enter your full name"
                             maxlength="255"
                             autocomplete="name"
@@ -503,7 +504,8 @@
                             id="requester_email"
                             type="email"
                             name="requester_email"
-                            value="{{ old('requester_email') }}"
+                            value="{{ auth()->user()->email }}"
+                            readonly
                             placeholder="name@example.com"
                             maxlength="255"
                             autocomplete="email"

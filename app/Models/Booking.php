@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class Booking extends Model
 {
     protected $fillable = [
+        'user_id',
         'facility_id',
         'requester_name',
         'requester_email',
@@ -29,5 +30,9 @@ class Booking extends Model
     {
         return $this->belongsTo(Facility::class);
     }
-}
 
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+}
