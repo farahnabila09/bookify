@@ -183,18 +183,6 @@
             padding: 32px 7%;
         }
 
-        .panel-top a {
-            display: inline-block;
-            color: var(--primary);
-            font-weight: 600;
-            font-size: 14px;
-            text-decoration: none;
-            background: rgba(255, 255, 255, .7);
-            backdrop-filter: blur(8px);
-            padding: 8px 14px;
-            border-radius: 999px;
-            border: 1px solid rgba(255, 255, 255, .9);
-        }
 
         .form-wrap {
             flex: 1;
@@ -416,7 +404,7 @@
     <div class="accent"></div>
 
     <aside class="brand">
-        <a href="{{ route('home') }}" class="logo anim">BOOK<span>IFY</span></a>
+        <a href="{{ route('login') }}" class="logo anim">BOOK<span>IFY</span></a>
 
         <div>
             <span class="badge-campus anim d1"><span class="dot"></span> Universiti Pendidikan Sultan Idris</span>
@@ -443,10 +431,6 @@
     </aside>
 
     <main class="panel">
-        <div class="panel-top">
-            <a href="{{ route('home') }}">← Back to Home</a>
-        </div>
-
         <div class="form-wrap">
             <section class="card">
                 @yield('content')

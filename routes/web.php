@@ -7,13 +7,6 @@ use App\Http\Controllers\ProfileController;
 use App\Models\Facility;
 use Illuminate\Support\Facades\Route;
 
-// Homepage
-Route::get('/', function () {
-    $facilities = Facility::orderBy('name')->get();
-
-    return view('home', compact('facilities'));
-})->name('home');
-
 // Pages for guests only (logged-in users are sent to the homepage)
 Route::middleware('guest')->group(function () {
     // Login (max 5 attempts per minute to slow down password guessing)
@@ -50,13 +43,21 @@ Route::middleware('guest')->group(function () {
 Route::post('/logout', [AuthController::class, 'logout'])
     ->name('logout');
 
-// Facility details
-Route::get('/facilities/{facility}', function (Facility $facility) {
-    return view('facilities.show', compact('facility'));
-})->name('facilities.show');
 
-// Pages for logged-in users only
+// Pages for logged-in users only (guests are sent to the login page)
 Route::middleware('auth')->group(function () {
+    // Homepage
+    Route::get('/', function () {
+        $facilities = Facility::orderBy('name')->get();
+
+        return view('home', compact('facilities'));
+    })->name('home');
+
+    // Facility details
+    Route::get('/facilities/{facility}', function (Facility $facility) {
+        return view('facilities.show', compact('facility'));
+    })->name('facilities.show');
+
     // Booking
     Route::get('/facilities/{facility}/book', [BookingController::class, 'create'])
         ->name('bookings.create');

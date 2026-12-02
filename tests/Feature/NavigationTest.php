@@ -22,15 +22,23 @@ class NavigationTest extends TestCase
         ]);
     }
 
-    public function test_guest_sees_login_button_only(): void
+    public function test_guest_must_log_in_before_seeing_any_facility(): void
     {
-        $this->get(route('home'))
-            ->assertOk()
-            ->assertSee('Log in')
-            ->assertDontSee('Log out')
-            ->assertDontSee('My Bookings')
-            ->assertDontSee('Admin Dashboard')
-            ->assertSee('Hi there!');
+        $facility = $this->makeFacility();
+
+        $this->get(route('home'))->assertRedirect(route('login'));
+        $this->get(route('facilities.show', $facility))->assertRedirect(route('login'));
+    }
+
+    public function test_after_login_student_lands_on_homepage_with_facilities(): void
+    {
+        $this->makeFacility();
+        $student = User::factory()->create();
+
+        $this->post(route('login.submit'), ['email' => $student->email, 'password' => 'password'])
+            ->assertRedirect(route('home'));
+
+        $this->get(route('home'))->assertOk()->assertSee('Bilik Seminar A');
     }
 
     public function test_student_sees_student_menu_and_logout(): void
