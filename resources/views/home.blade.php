@@ -43,62 +43,14 @@
             background: var(--bg);
         }
 
-        /* NAVIGATION */
 
-        .bottom-nav {
-            position: relative;
-            width: 100%;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 25px;
-            padding: 18px 8%;
-            background: var(--white);
-            border-bottom: 1px solid var(--line);
-        }
 
-        .nav-brand {
-            color: var(--primary);
-            font-family: 'Source Serif 4', serif;
-            font-size: 27px;
-            font-weight: 800;
-            letter-spacing: 1px;
-        }
 
-        .nav-brand span {
-            color: var(--red);
-        }
 
-        .nav-links {
-            display: flex;
-            align-items: center;
-            gap: 32px;
-        }
 
-        .nav-item {
-            display: inline-flex;
-            align-items: center;
-            gap: 7px;
-            color: var(--muted);
-            text-decoration: none;
-            font-size: 14px;
-            font-weight: 600;
-            transition: 0.2s;
-        }
 
-        .nav-item:hover,
-        .nav-item.active {
-            color: var(--primary);
-        }
 
-        .nav-item.active {
-            border-bottom: 2px solid var(--yellow);
-            padding-bottom: 5px;
-        }
 
-        .nav-icon {
-            font-size: 18px;
-        }
 
         /* HERO */
 
@@ -435,21 +387,8 @@
         }
 
         @media (max-width: 767px) {
-            .bottom-nav {
-                padding: 16px 5%;
-                flex-direction: column;
-                gap: 15px;
-            }
 
-            .nav-links {
-                width: 100%;
-                justify-content: center;
-                gap: 22px;
-            }
 
-            .nav-item {
-                font-size: 12px;
-            }
 
             .hero {
                 padding: 40px 7% 65px;
@@ -480,18 +419,8 @@
         }
 
         @media (max-width: 420px) {
-            .nav-links {
-                gap: 15px;
-            }
 
-            .nav-item {
-                gap: 4px;
-                font-size: 11px;
-            }
 
-            .nav-icon {
-                font-size: 16px;
-            }
 
             .section-heading h2 {
                 font-size: 23px;
@@ -839,13 +768,6 @@
 
     // PROFILE PLACEHOLDER
 
-    function showComingSoon(event, page) {
-
-        event.preventDefault();
-
-        alert(page + ' feature will be developed in a later phase.');
-
-    }
 
 </script>
 

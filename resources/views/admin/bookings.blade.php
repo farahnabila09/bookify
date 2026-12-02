@@ -34,49 +34,11 @@
             font-family: 'IBM Plex Sans', sans-serif;
         }
 
-        .navbar {
-            background: var(--white);
-            border-bottom: 1px solid var(--line);
-            padding: 17px 6%;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            gap: 15px;
-        }
 
-        .logo {
-            color: var(--primary);
-            font-size: 25px;
-            font-weight: 700;
-            text-decoration: none;
-        }
 
-        .logo span {
-            color: var(--red);
-        }
 
-        .nav-right {
-            display: flex;
-            align-items: center;
-            gap: 20px;
-        }
 
-        .admin-label {
-            color: var(--primary);
-            font-size: 13px;
-            font-weight: 700;
-        }
 
-        .logout-btn {
-            background: #fff0f0;
-            color: var(--red);
-            border: 0;
-            padding: 10px 16px;
-            border-radius: 8px;
-            font-weight: 600;
-            cursor: pointer;
-            font-size: 13px;
-        }
 
         .container {
             max-width: 1200px;
@@ -334,17 +296,8 @@
         }
 
         @media (max-width: 520px) {
-            .navbar {
-                padding: 15px 18px;
-            }
 
-            .nav-right {
-                gap: 10px;
-            }
 
-            .admin-label {
-                display: none;
-            }
 
             .container {
                 padding: 28px 16px 45px;

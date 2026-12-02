@@ -38,48 +38,12 @@
             min-height: 100vh;
         }
 
-        /* NAVIGATION */
 
-        .navbar {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            gap: 20px;
-            padding: 18px 8%;
-            background: var(--white);
-            border-bottom: 1px solid var(--line);
-        }
 
-        .logo {
-            font-family: 'Source Serif 4', serif;
-            font-size: 27px;
-            font-weight: 800;
-            color: var(--primary);
-            text-decoration: none;
-            letter-spacing: 1px;
-        }
 
-        .logo span {
-            color: var(--red);
-        }
 
-        .nav-links {
-            display: flex;
-            align-items: center;
-            gap: 30px;
-        }
 
-        .nav-links a {
-            text-decoration: none;
-            color: var(--muted);
-            font-size: 14px;
-            font-weight: 600;
-        }
 
-        .nav-links a:hover,
-        .nav-links a.active {
-            color: var(--primary);
-        }
 
         /* PAGE LAYOUT */
 
@@ -258,9 +222,6 @@
         /* RESPONSIVE */
 
         @media (max-width: 800px) {
-            .navbar {
-                padding: 16px 6%;
-            }
 
             .page {
                 width: 88%;
@@ -283,18 +244,8 @@
         }
 
         @media (max-width: 480px) {
-            .navbar {
-                flex-direction: column;
-                gap: 15px;
-            }
 
-            .nav-links {
-                gap: 22px;
-            }
 
-            .nav-links a {
-                font-size: 12px;
-            }
 
             .page {
                 width: 90%;
