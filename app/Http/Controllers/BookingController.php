@@ -83,6 +83,28 @@ class BookingController extends Controller
             'status' => 'required|in:approved,rejected',
         ]);
 
+        if ($booking->status !== 'pending') {
+            return back()->withErrors([
+                'status' => 'This booking has already been processed and cannot be changed.',
+            ]);
+        }
+
+        if ($validated['status'] === 'approved') {
+            $conflict = Booking::where('facility_id', $booking->facility_id)
+                ->whereKeyNot($booking->id)
+                ->whereDate('booking_date', $booking->booking_date)
+                ->where('status', 'approved')
+                ->where('start_time', '<', $booking->end_time)
+                ->where('end_time', '>', $booking->start_time)
+                ->exists();
+
+            if ($conflict) {
+                return back()->withErrors([
+                    'status' => 'Cannot approve: this time overlaps with another approved booking for the same facility.',
+                ]);
+            }
+        }
+
         $booking->update([
             'status' => $validated['status'],
         ]);

@@ -405,6 +405,14 @@
         </div>
     @endif
 
+    @if ($errors->any())
+        <div class="message" style="background:#fff0f0;color:#b42318;border-color:#fcd4d4;">
+            @foreach ($errors->all() as $error)
+                <p>⚠ {{ $error }}</p>
+            @endforeach
+        </div>
+    @endif
+
     <section class="stats">
 
         <div class="stat-card">
