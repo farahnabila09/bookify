@@ -4,8 +4,11 @@ namespace App\Http\Controllers;
 
 use App\Models\Booking;
 use App\Models\Facility;
+use App\Notifications\BookingStatusUpdated;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Notification;
+use Throwable;
 
 class BookingController extends Controller
 {
@@ -58,15 +61,21 @@ class BookingController extends Controller
             'status' => 'pending',
         ]);
 
+        // Shown as a pop-up on the homepage
         return redirect()
             ->route('home')
-            ->with('success', 'Booking request submitted successfully!');
-
+            ->with('booking_submitted', true);
     }
 
     public function adminIndex()
     {
-        $bookings = Booking::with('facility')->latest()->get();
+        // Pending bookings first, oldest first (closest to the 24-hour deadline);
+        // then processed bookings, newest first.
+        $bookings = Booking::with('facility')
+            ->orderByRaw("case when status = 'pending' then 0 else 1 end")
+            ->orderByRaw("case when status = 'pending' then created_at end asc")
+            ->latest()
+            ->get();
 
         return view('admin.bookings', [
             'bookings' => $bookings,
@@ -138,7 +147,35 @@ class BookingController extends Controller
             'status' => $validated['status'],
         ]);
 
+        $emailSent = $this->notifyStudent($booking);
+
         return redirect()->route('admin.bookings')
-            ->with('success', 'Booking status updated successfully.');
+            ->with('success', $emailSent
+                ? 'Booking status updated successfully. The student has been notified by email.'
+                : 'Booking status updated successfully, but the notification email could not be sent. Please check the mail settings.');
+    }
+
+    /**
+     * Email the student about the admin's decision.
+     *
+     * A mail problem (e.g. wrong Gmail app password) must not undo the decision,
+     * so failures are logged and reported back instead of thrown.
+     */
+    private function notifyStudent(Booking $booking): bool
+    {
+        try {
+            if ($booking->user) {
+                $booking->user->notify(new BookingStatusUpdated($booking));
+            } else {
+                Notification::route('mail', $booking->requester_email)
+                    ->notify(new BookingStatusUpdated($booking));
+            }
+        } catch (Throwable $exception) {
+            report($exception);
+
+            return false;
+        }
+
+        return true;
     }
 }

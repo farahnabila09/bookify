@@ -439,6 +439,109 @@
                 flex-direction: column;
             }
         }
+
+        /* BOOKING SUBMITTED POP-UP */
+
+        .booking-modal-backdrop {
+            position: fixed;
+            inset: 0;
+            z-index: 1000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            background: rgba(12, 39, 80, 0.45);
+            animation: modalFade 0.2s ease-out;
+        }
+
+        .booking-modal {
+            width: 100%;
+            max-width: 430px;
+            background: var(--white);
+            border-radius: 16px;
+            padding: 32px 28px 26px;
+            text-align: center;
+            box-shadow: 0 20px 50px rgba(12, 39, 80, 0.25);
+            animation: modalPop 0.25s ease-out;
+        }
+
+        .booking-modal-icon {
+            width: 62px;
+            height: 62px;
+            margin: 0 auto 18px;
+            border-radius: 50%;
+            background: #e1f5e9;
+            color: var(--green);
+            font-size: 28px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .booking-modal h2 {
+            font-family: 'Source Serif 4', serif;
+            color: var(--primary);
+            font-size: 23px;
+            margin-bottom: 12px;
+        }
+
+        .booking-modal p {
+            color: var(--muted);
+            font-size: 14px;
+            line-height: 1.7;
+            margin-bottom: 24px;
+        }
+
+        .booking-modal p strong {
+            color: var(--ink);
+        }
+
+        .booking-modal-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .booking-modal-actions > * {
+            flex: 1;
+            padding: 12px;
+            border-radius: 9px;
+            font-family: inherit;
+            font-size: 14px;
+            font-weight: 700;
+            text-decoration: none;
+            cursor: pointer;
+        }
+
+        .booking-modal-primary {
+            border: none;
+            background: var(--primary);
+            color: var(--white);
+        }
+
+        .booking-modal-primary:hover {
+            background: var(--primary-dark);
+        }
+
+        .booking-modal-secondary {
+            border: 1px solid var(--line);
+            background: var(--white);
+            color: var(--primary);
+        }
+
+        .booking-modal-secondary:hover {
+            background: var(--bg);
+        }
+
+        @keyframes modalFade {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        @keyframes modalPop {
+            from { opacity: 0; transform: translateY(12px) scale(0.97); }
+            to { opacity: 1; transform: none; }
+        }
     </style>
 </head>
 
@@ -452,6 +555,26 @@
     @if (session('success'))
         <div style="background:#ecfdf3;color:#146c43;border-bottom:1px solid #c6f1d6;padding:14px 8%;font-weight:600;font-size:14px;">
             ✔ {{ session('success') }}
+        </div>
+    @endif
+
+    @if (session('booking_submitted'))
+        <div class="booking-modal-backdrop" id="bookingSubmittedModal" role="dialog" aria-modal="true" aria-labelledby="bookingSubmittedTitle">
+            <div class="booking-modal">
+                <div class="booking-modal-icon">✔</div>
+
+                <h2 id="bookingSubmittedTitle">Booking Submitted Successfully!</h2>
+
+                <p>
+                    Your booking request has been received and is now <strong>being reviewed</strong>.
+                    You will receive a decision in <strong>less than 24 hours</strong>, and we will email you once it is approved or rejected.
+                </p>
+
+                <div class="booking-modal-actions">
+                    <a href="{{ route('bookings.index') }}" class="booking-modal-secondary">View My Bookings</a>
+                    <button type="button" class="booking-modal-primary" id="bookingSubmittedClose">OK</button>
+                </div>
+            </div>
         </div>
     @endif
 
@@ -776,6 +899,32 @@
         });
 
     });
+
+
+    // BOOKING SUBMITTED POP-UP
+
+    const bookingModal = document.getElementById('bookingSubmittedModal');
+
+    if (bookingModal) {
+
+        const closeBookingModal = () => bookingModal.remove();
+
+        document.getElementById('bookingSubmittedClose')
+            .addEventListener('click', closeBookingModal);
+
+        bookingModal.addEventListener('click', event => {
+            if (event.target === bookingModal) {
+                closeBookingModal();
+            }
+        });
+
+        document.addEventListener('keydown', event => {
+            if (event.key === 'Escape') {
+                closeBookingModal();
+            }
+        });
+
+    }
 
 
     // PROFILE PLACEHOLDER

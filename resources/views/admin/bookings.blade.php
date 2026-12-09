@@ -253,6 +253,57 @@
             background: #ffe0e0;
         }
 
+        .booking.overdue {
+            border: 2px solid var(--red);
+            box-shadow: 0 4px 16px rgba(198, 40, 40, 0.12);
+        }
+
+        .booking.urgent {
+            border: 2px solid #e0a106;
+        }
+
+        .deadline {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 12px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            font-size: 13px;
+            font-weight: 600;
+            background: #f2f5fa;
+            color: var(--muted);
+        }
+
+        .deadline.overdue {
+            background: #fff0f0;
+            color: #b42318;
+        }
+
+        .deadline.urgent {
+            background: #fff3d6;
+            color: #946200;
+        }
+
+        .review-alert {
+            background: #fff0f0;
+            color: #b42318;
+            border: 1px solid #fcd4d4;
+            border-left: 5px solid var(--red);
+            padding: 15px 18px;
+            border-radius: 10px;
+            margin-bottom: 22px;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+
+        .review-alert.warning {
+            background: #fff8e6;
+            color: #7a5200;
+            border-color: #f6dfa3;
+            border-left-color: #e0a106;
+        }
+
         .processed {
             color: var(--muted);
             font-size: 12px;
@@ -337,6 +388,8 @@
     $pendingCount = $bookings->where('status', 'pending')->count();
     $approvedCount = $bookings->where('status', 'approved')->count();
     $rejectedCount = $bookings->where('status', 'rejected')->count();
+    $overdueCount = $bookings->filter->isReviewOverdue()->count();
+    $urgentCount = $bookings->filter->isReviewUrgent()->count();
 @endphp
 
 @include('partials.nav', ['active' => 'admin'])
@@ -363,6 +416,23 @@
             @foreach ($errors->all() as $error)
                 <p>⚠ {{ $error }}</p>
             @endforeach
+        </div>
+    @endif
+
+    @if ($overdueCount > 0)
+        <div class="review-alert">
+            <strong>⚠ Action needed:</strong>
+            {{ $overdueCount }} pending {{ Str::plural('booking', $overdueCount) }}
+            {{ $overdueCount === 1 ? 'has' : 'have' }} passed the 24-hour review deadline.
+            Please approve or reject {{ $overdueCount === 1 ? 'it' : 'them' }} as soon as possible.
+        </div>
+    @endif
+
+    @if ($urgentCount > 0)
+        <div class="review-alert warning">
+            <strong>⏰ Reminder:</strong>
+            {{ $urgentCount }} pending {{ Str::plural('booking', $urgentCount) }}
+            {{ $urgentCount === 1 ? 'needs' : 'need' }} a decision within the next {{ \App\Models\Booking::URGENT_REVIEW_HOURS }} hours.
         </div>
     @endif
 
@@ -405,7 +475,11 @@
 
             @forelse ($bookings as $booking)
 
-                <article class="booking">
+                @php
+                    $reviewState = $booking->isReviewOverdue() ? 'overdue' : ($booking->isReviewUrgent() ? 'urgent' : '');
+                @endphp
+
+                <article class="booking {{ $reviewState }}">
 
                     <div class="booking-top">
                         <div>
@@ -445,6 +519,17 @@
                     </div>
 
                     @if ($booking->status === 'pending')
+
+                        <div class="deadline {{ $reviewState }}">
+                            @if ($reviewState === 'overdue')
+                                ⚠ Overdue by {{ $booking->reviewDeadline()->diffForHumans(syntax: \Carbon\CarbonInterface::DIFF_ABSOLUTE, parts: 2) }}
+                            @elseif ($reviewState === 'urgent')
+                                ⏰ Only {{ $booking->reviewDeadline()->diffForHumans(syntax: \Carbon\CarbonInterface::DIFF_ABSOLUTE, parts: 2) }} left to review
+                            @else
+                                🕒 {{ $booking->reviewDeadline()->diffForHumans(syntax: \Carbon\CarbonInterface::DIFF_ABSOLUTE, parts: 2) }} left to review
+                            @endif
+                            · submitted {{ $booking->created_at->diffForHumans() }}
+                        </div>
 
                         <div class="actions">
 
