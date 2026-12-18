@@ -36,7 +36,7 @@ class FacilityController extends Controller
     public function create(): View
     {
         return view('admin.facilities.form', [
-            'facility' => new Facility(['is_available' => true]),
+            'facility' => new Facility(['is_available' => true, 'requires_booking' => true, 'campus' => 'KSAS']),
             'categories' => $this->categories(),
             'active' => 'facilities',
         ]);
@@ -51,6 +51,8 @@ class FacilityController extends Controller
         }
 
         $facility = Facility::create($data);
+
+        $this->addPhotos($request, $facility);
 
         return redirect()->route('admin.facilities.index')
             ->with('success', "Facility \"{$facility->name}\" has been added.");
@@ -77,6 +79,9 @@ class FacilityController extends Controller
         }
 
         $facility->update($data);
+
+        $this->removePhotos($request, $facility);
+        $this->addPhotos($request, $facility);
 
         return redirect()->route('admin.facilities.index')
             ->with('success', "Facility \"{$facility->name}\" has been updated.");
@@ -133,7 +138,7 @@ class FacilityController extends Controller
                     continue;
                 }
 
-                $target = Facility::where('is_available', true)->whereKeyNot($facility->id)->find($choice);
+                $target = Facility::where('is_available', true)->bookable()->whereKeyNot($facility->id)->find($choice);
 
                 if (! $target || ! $target->isFreeAt($booking->booking_date->toDateString(), $booking->start_time, $booking->end_time)) {
                     throw ValidationException::withMessages([
@@ -162,10 +167,47 @@ class FacilityController extends Controller
      */
     private function facilityData(FacilityRequest $request): array
     {
+        $requiresBooking = $request->boolean('requires_booking');
+
         return [
-            ...$request->safe()->only(['name', 'category', 'location', 'capacity', 'description']),
+            ...$request->safe()->only(['name', 'category', 'location', 'campus', 'capacity', 'description']),
+            'setting' => $request->validated('setting') ?: null,
             'is_available' => $request->boolean('is_available'),
+            'requires_booking' => $requiresBooking,
+            // Only walk-in spaces are featured on the Walk-in Spaces page
+            'is_featured' => ! $requiresBooking && $request->boolean('is_featured'),
+            // Opening hours only apply to walk-in spaces
+            'opens_at' => $requiresBooking ? null : $request->validated('opens_at'),
+            'closes_at' => $requiresBooking ? null : $request->validated('closes_at'),
         ];
+    }
+
+    /**
+     * Save the extra slideshow photos after the ones the facility already has.
+     */
+    private function addPhotos(FacilityRequest $request, Facility $facility): void
+    {
+        $nextOrder = (int) $facility->photos()->max('sort_order');
+
+        foreach ($request->file('photos', []) as $photo) {
+            $facility->photos()->create([
+                'path' => $photo->store('facilities', 'public'),
+                'sort_order' => ++$nextOrder,
+            ]);
+        }
+    }
+
+    /**
+     * Delete the extra photos the admin ticked, along with their files.
+     */
+    private function removePhotos(FacilityRequest $request, Facility $facility): void
+    {
+        $photos = $facility->photos()->whereIn('id', $request->validated('remove_photos', []))->get();
+
+        foreach ($photos as $photo) {
+            Storage::disk('public')->delete($photo->path);
+            $photo->delete();
+        }
     }
 
     private function deleteImage(Facility $facility): void
@@ -183,7 +225,7 @@ class FacilityController extends Controller
     private function categories(): array
     {
         return Facility::withTrashed()->pluck('category')
-            ->merge(['Lecture Room', 'Seminar Room', 'Meeting Room', 'Computer Lab', 'Sports Facility'])
+            ->merge(['Lecture Room', 'Seminar Room', 'Meeting Room', 'Computer Lab', 'Sports Facility', 'Study Space', 'Library'])
             ->unique()->sort()->values()->all();
     }
 }

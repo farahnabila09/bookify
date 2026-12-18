@@ -55,7 +55,7 @@
                 </thead>
                 <tbody>
                     @forelse ($facilities as $facility)
-                        <tr data-search="{{ strtolower($facility->name.' '.$facility->category.' '.$facility->location) }}">
+                        <tr data-search="{{ strtolower($facility->name.' '.$facility->category.' '.$facility->location.' '.$facility->campus?->value.' '.($facility->isWalkIn() ? 'walk-in' : '')) }}">
                             <td>
                                 @if ($facility->image_url)
                                     <img src="{{ $facility->image_url }}" alt="{{ $facility->name }}" class="thumb">
@@ -65,9 +65,20 @@
                             </td>
                             <td>
                                 <div class="facility-name">{{ $facility->name }}</div>
-                                <div class="facility-sub">{{ $facility->category }}</div>
+                                <div class="facility-sub">
+                                    {{ $facility->category }}
+                                    @if ($facility->setting)
+                                        · {{ $facility->setting->label() }}
+                                    @endif
+                                    @if ($facility->isWalkIn())
+                                        · <strong style="color: #146c43;">Walk-in (no booking)</strong>
+                                    @endif
+                                </div>
                             </td>
-                            <td>{{ $facility->location }}</td>
+                            <td>
+                                {{ $facility->location }}
+                                <div class="facility-sub">{{ $facility->campus?->label() }}</div>
+                            </td>
                             <td class="num">{{ $facility->capacity ?? '—' }}</td>
                             <td>
                                 <span @class(['pill', 'yes' => $facility->is_available, 'no' => ! $facility->is_available])>

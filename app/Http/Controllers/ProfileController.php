@@ -2,9 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\Theme;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\View\View;
 
@@ -63,5 +66,63 @@ class ProfileController extends Controller
 
         return redirect()->route('profile.edit')
             ->with('password_status', 'Your password has been changed.');
+    }
+
+    /**
+     * Upload a new profile photo, replacing the old one.
+     */
+    public function updatePhoto(Request $request): RedirectResponse
+    {
+        $request->validateWithBag('photo', [
+            'avatar' => 'required|image|mimes:jpg,jpeg,png,webp|max:2048',
+        ], [
+            'avatar.required' => 'Please choose a photo to upload.',
+            'avatar.image' => 'The profile photo must be an image.',
+            'avatar.max' => 'The profile photo may not be larger than 2 MB.',
+        ]);
+
+        $user = $request->user();
+        $this->deleteAvatar($user->avatar);
+
+        $user->update(['avatar' => $request->file('avatar')->store('avatars', 'public')]);
+
+        return redirect()->route('profile.edit')
+            ->with('photo_status', 'Your profile photo has been updated.');
+    }
+
+    /**
+     * Remove the profile photo and go back to showing the first letter of the name.
+     */
+    public function destroyPhoto(Request $request): RedirectResponse
+    {
+        $user = $request->user();
+        $this->deleteAvatar($user->avatar);
+
+        $user->update(['avatar' => null]);
+
+        return redirect()->route('profile.edit')
+            ->with('photo_status', 'Your profile photo has been removed.');
+    }
+
+    /**
+     * Save the light or dark display setting.
+     */
+    public function updateTheme(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'theme' => ['required', Rule::enum(Theme::class)],
+        ]);
+
+        $request->user()->update(['theme' => $validated['theme']]);
+
+        return redirect()->route('profile.edit')
+            ->with('theme_status', Theme::from($validated['theme'])->label().' is now on.');
+    }
+
+    private function deleteAvatar(?string $path): void
+    {
+        if ($path) {
+            Storage::disk('public')->delete($path);
+        }
     }
 }

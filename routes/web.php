@@ -6,6 +6,7 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BookingController;
 use App\Http\Controllers\PasswordResetController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\WalkInSpaceController;
 use App\Models\Facility;
 use Illuminate\Support\Facades\Route;
 
@@ -47,12 +48,19 @@ Route::post('/logout', [AuthController::class, 'logout'])
 
 // Pages for logged-in users only (guests are sent to the login page)
 Route::middleware('auth')->group(function () {
-    // Homepage
+    // Homepage: facilities that need a booking
     Route::get('/', function () {
-        $facilities = Facility::orderBy('name')->get();
+        $facilities = Facility::bookable()->with('photos')->orderBy('name')->get();
 
         return view('home', compact('facilities'));
     })->name('home');
+
+    // Walk-in spaces: places that need no booking (library, lounges, surau…)
+    Route::get('/walk-in-spaces', WalkInSpaceController::class)
+        ->name('facilities.walk-in');
+
+    // Old address of the walk-in page
+    Route::permanentRedirect('/other-facilities', '/walk-in-spaces');
 
     // Facility details
     Route::get('/facilities/{facility}', function (Facility $facility) {
@@ -80,6 +88,15 @@ Route::middleware('auth')->group(function () {
 
     Route::put('/profile/password', [ProfileController::class, 'updatePassword'])
         ->name('profile.password');
+
+    Route::post('/profile/photo', [ProfileController::class, 'updatePhoto'])
+        ->name('profile.photo');
+
+    Route::delete('/profile/photo', [ProfileController::class, 'destroyPhoto'])
+        ->name('profile.photo.destroy');
+
+    Route::patch('/profile/theme', [ProfileController::class, 'updateTheme'])
+        ->name('profile.theme');
 });
 
 // Pages for admins only

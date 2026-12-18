@@ -104,6 +104,36 @@
             margin-bottom: 14px;
         }
 
+        .thumbs {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 12px;
+        }
+
+        .thumb {
+            width: 84px;
+            height: 62px;
+            padding: 0;
+            border: 2px solid transparent;
+            border-radius: 8px;
+            overflow: hidden;
+            background: none;
+            cursor: pointer;
+        }
+
+        .thumb img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+
+        .thumb.active,
+        .thumb:hover {
+            border-color: var(--primary);
+        }
+
         .art::after {
             content: "";
             position: absolute;
@@ -137,7 +167,7 @@
         }
 
         .description {
-            color: var(--muted);
+            color: #2f3b52;
             line-height: 1.8;
             font-size: 15px;
             margin-bottom: 25px;
@@ -197,6 +227,53 @@
         .notice strong {
             display: block;
             margin-bottom: 4px;
+        }
+
+        /* WALK-IN (NO BOOKING) */
+
+        .walkin-panel {
+            background: #e1f5e9;
+            border: 1px solid #b7e4c7;
+            color: #0f5132;
+            border-radius: 10px;
+            padding: 18px;
+            font-size: 14px;
+            line-height: 1.7;
+            margin-bottom: 22px;
+        }
+
+        .walkin-panel > strong {
+            display: block;
+            font-size: 16px;
+            margin-bottom: 4px;
+        }
+
+        .walkin-status {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 12px;
+        }
+
+        .walkin-hours,
+        .walkin-open {
+            border-radius: 8px;
+            padding: 7px 12px;
+            font-weight: 700;
+            font-size: 13px;
+        }
+
+        .walkin-hours {
+            background: white;
+        }
+
+        .walkin-open {
+            background: #146c43;
+            color: white;
+        }
+
+        .walkin-open.closed {
+            background: #b42318;
         }
 
         /* BUTTONS */
@@ -307,11 +384,25 @@
 
             <!-- FACILITY IMAGE -->
 
-            <div class="art">
-                @if ($facility->image_url)
-                    <img src="{{ $facility->image_url }}" alt="{{ $facility->name }}">
-                @else
-                    🏢
+            @php($photos = $facility->galleryUrls())
+
+            <div>
+                <div class="art">
+                    @if ($photos)
+                        <img src="{{ $photos[0] }}" alt="{{ $facility->name }}" id="mainPhoto">
+                    @else
+                        🏢
+                    @endif
+                </div>
+
+                @if (count($photos) > 1)
+                    <div class="thumbs" aria-label="More photos">
+                        @foreach ($photos as $photo)
+                            <button type="button" @class(['thumb', 'active' => $loop->first]) data-photo="{{ $photo }}" aria-label="Show photo {{ $loop->iteration }}">
+                                <img src="{{ $photo }}" alt="" loading="lazy">
+                            </button>
+                        @endforeach
+                    </div>
                 @endif
             </div>
 
@@ -347,33 +438,89 @@
 
                     <div class="detail">
 
-                        <small>👥 Capacity</small>
+                        <small>🏫 Campus</small>
 
                         <strong>
-                            {{ $facility->capacity
-                                ? $facility->capacity . ' people'
-                                : 'Not specified' }}
+                            {{ $facility->campus?->value }} · {{ $facility->campus?->fullName() }}
                         </strong>
 
                     </div>
 
-                    <div class="detail">
+                    @if ($facility->setting)
+                        <div class="detail">
 
-                        <small>Availability</small>
+                            <small>{{ $facility->setting === \App\Enums\FacilitySetting::Indoor ? '🏠' : '🌳' }} Space</small>
 
-                        <strong class="{{ $facility->is_available ? 'available' : 'unavailable' }}">
-                            {{ $facility->is_available
-                                ? 'Listed as available'
-                                : 'Currently unavailable' }}
-                        </strong>
+                            <strong>
+                                {{ $facility->setting->label() }}
+                            </strong>
 
-                    </div>
+                        </div>
+                    @endif
+
+                    @if ($facility->isWalkIn())
+                        <div class="detail">
+
+                            <small>🕒 Opening hours</small>
+
+                            <strong>
+                                {{ $facility->openingHours() ?? 'Not specified' }}
+                            </strong>
+
+                        </div>
+                    @else
+                        <div class="detail">
+
+                            <small>👥 Capacity</small>
+
+                            <strong>
+                                {{ $facility->capacity
+                                    ? $facility->capacity . ' people'
+                                    : 'Not specified' }}
+                            </strong>
+
+                        </div>
+
+                        <div class="detail">
+
+                            <small>Availability</small>
+
+                            <strong class="{{ $facility->is_available ? 'available' : 'unavailable' }}">
+                                {{ $facility->is_available
+                                    ? 'Listed as available'
+                                    : 'Currently unavailable' }}
+                            </strong>
+
+                        </div>
+                    @endif
 
                 </div>
 
                 <!-- BOOKING NOTICE -->
 
-                @if (auth()->user()->role !== 'admin')
+                @if ($facility->isWalkIn())
+                    @php($isOpenNow = $facility->isOpenNow())
+
+                    <div class="walkin-panel">
+
+                        <strong>✔ No booking needed – just walk in</strong>
+
+                        This space is open to all UPSI students. Come any time during opening hours.
+
+                        <span class="walkin-status">
+                            @if ($facility->openingHours())
+                                <span class="walkin-hours">🕒 {{ $facility->openingHours() }}</span>
+                            @endif
+
+                            @if (! $facility->is_available)
+                                <span class="walkin-open closed">Currently closed</span>
+                            @elseif ($isOpenNow !== null)
+                                <span @class(['walkin-open', 'closed' => ! $isOpenNow])>{{ $isOpenNow ? 'Open now' : 'Closed now' }}</span>
+                            @endif
+                        </span>
+
+                    </div>
+                @elseif (auth()->user()->role !== 'admin')
                     <div class="notice">
 
                         <strong>Before submitting your booking</strong>
@@ -393,6 +540,10 @@
                     <a href="{{ route('admin.facilities.edit', $facility) }}" class="button">
                         Edit this facility
                     </a>
+
+                @elseif ($facility->isWalkIn())
+
+                    {{-- Walk-in spaces have no booking button --}}
 
                 @elseif ($facility->is_available)
 
@@ -424,6 +575,16 @@
     <footer>
         BOOKIFY · Smart Web-Based Facility Booking System in UPSI
     </footer>
+
+    <script>
+        // Click a small photo to show it big
+        document.querySelectorAll('.thumb').forEach(thumb => {
+            thumb.addEventListener('click', () => {
+                document.getElementById('mainPhoto').src = thumb.dataset.photo;
+                document.querySelectorAll('.thumb').forEach(other => other.classList.toggle('active', other === thumb));
+            });
+        });
+    </script>
 
 </body>
 </html>

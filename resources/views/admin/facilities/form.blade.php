@@ -41,10 +41,41 @@
 
     .file-input { width: 100%; font: inherit; font-size: 14px; }
 
+    .extra-photos { border-top: 1px solid var(--line); margin-top: 20px; padding-top: 18px; }
+    .extra-photos h3 { font-size: 16px; color: var(--primary); margin-bottom: 4px; }
+    .extra-photos .hint { margin-bottom: 14px; }
+    .extra-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; }
+    .extra-grid:empty { display: none; }
+    .extra-item { display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: var(--muted); cursor: pointer; }
+    .extra-item img, .extra-grid > img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 8px; border: 1px solid var(--line); }
+    .extra-item span { display: flex; align-items: center; gap: 5px; }
+
     .toggle { display: flex; align-items: center; gap: 10px; font-weight: 600; cursor: pointer; }
     .toggle input { width: 18px; height: 18px; accent-color: var(--primary); }
 
     .form-actions { display: flex; gap: 12px; margin-top: 8px; }
+
+    .mode-choice { border: none; padding: 0; }
+    .mode-choice legend { font-weight: 600; margin-bottom: 8px; }
+    .field .mode-option {
+        display: flex;
+        align-items: flex-start;
+        gap: 10px;
+        padding: 12px 14px;
+        border: 1px solid #d7deea;
+        border-radius: 10px;
+        margin-bottom: 8px;
+        cursor: pointer;
+        font-size: 14px;
+        line-height: 1.5;
+        font-weight: 400;
+        color: var(--muted);
+    }
+    .mode-option strong { display: block; color: var(--ink); }
+    .mode-option input { margin-top: 4px; width: 18px; height: 18px; accent-color: var(--primary); }
+    .mode-option:has(input:checked) { border-color: var(--primary); background: #f3f7fd; }
+    .hours { background: #e1f5e9; border-radius: 10px; padding: 14px 14px 0; margin-bottom: 16px; }
+    .hours[hidden] { display: none; }
 
     @media (max-width: 900px) {
         .form-grid, .two-col { grid-template-columns: 1fr; }
@@ -116,6 +147,83 @@
                                @class(['invalid' => $errors->has('location')])>
                     </div>
 
+                    <div class="two-col">
+                        <div class="field">
+                            <label for="campus">Campus *</label>
+                            <select id="campus" name="campus" required @class(['invalid' => $errors->has('campus')])>
+                                @foreach (\App\Enums\Campus::cases() as $campus)
+                                    <option value="{{ $campus->value }}" @selected(old('campus', $facility->campus?->value) === $campus->value)>
+                                        {{ $campus->value }} – {{ $campus->fullName() }}
+                                    </option>
+                                @endforeach
+                            </select>
+                        </div>
+
+                        <div class="field">
+                            <label for="setting">Indoor or outdoor</label>
+                            <select id="setting" name="setting" @class(['invalid' => $errors->has('setting')])>
+                                <option value="">Not specified</option>
+                                @foreach (\App\Enums\FacilitySetting::cases() as $setting)
+                                    <option value="{{ $setting->value }}" @selected(old('setting', $facility->setting?->value) === $setting->value)>
+                                        {{ $setting->label() }}
+                                    </option>
+                                @endforeach
+                            </select>
+                        </div>
+                    </div>
+
+                    @php($requiresBooking = (bool) old('requires_booking', $facility->requires_booking ?? true))
+
+                    <fieldset class="field mode-choice">
+                        <legend>How do students use it? *</legend>
+
+                        <label class="mode-option">
+                            <input type="radio" name="requires_booking" value="1" @checked($requiresBooking)>
+                            <span>
+                                <strong>Booking required</strong>
+                                Students submit a request and an admin approves it within 24 hours.
+                            </span>
+                        </label>
+
+                        <label class="mode-option">
+                            <input type="radio" name="requires_booking" value="0" @checked(! $requiresBooking)>
+                            <span>
+                                <strong>Walk-in (no booking)</strong>
+                                Students just come during opening hours, e.g. lounge or library.
+                            </span>
+                        </label>
+                    </fieldset>
+
+                    <div class="two-col hours" id="openingHours" @if ($requiresBooking) hidden @endif>
+                        <div class="field">
+                            <label for="opens_at">Opens at *</label>
+                            <input id="opens_at" type="time" name="opens_at"
+                                   value="{{ old('opens_at', $facility->opens_at ? substr($facility->opens_at, 0, 5) : '08:00') }}"
+                                   @class(['invalid' => $errors->has('opens_at')])>
+                        </div>
+
+                        <div class="field">
+                            <label for="closes_at">Closes at *</label>
+                            <input id="closes_at" type="time" name="closes_at"
+                                   value="{{ old('closes_at', $facility->closes_at ? substr($facility->closes_at, 0, 5) : '22:00') }}"
+                                   @class(['invalid' => $errors->has('closes_at')])>
+                        </div>
+
+                        <p class="note" style="grid-column: 1 / -1; margin-top: -6px;">
+                            Closing at 12:00 AM means midnight. Use the same opening and closing time for a space that is open 24 hours.
+                        </p>
+
+                        <div class="field" style="grid-column: 1 / -1;">
+                            <input type="hidden" name="is_featured" value="0">
+                            <label class="toggle">
+                                <input type="checkbox" name="is_featured" value="1"
+                                       @checked(old('is_featured', $facility->is_featured))>
+                                Feature on the Walk-in Spaces page
+                            </label>
+                            <p class="note">Featured spaces get a large photo near the top of the page. Pick 2–3 spaces that have a good photo.</p>
+                        </div>
+                    </div>
+
                     <div class="field">
                         <label for="description">Description</label>
                         <textarea id="description" name="description" maxlength="2000"
@@ -127,9 +235,9 @@
                         <label class="toggle">
                             <input type="checkbox" name="is_available" value="1"
                                    @checked(old('is_available', $facility->is_available))>
-                            Available for booking
+                            Available / open
                         </label>
-                        <p class="note">Untick to stop new bookings (for example during maintenance).</p>
+                        <p class="note">Untick to stop new bookings or mark the space as closed (for example during maintenance).</p>
                     </div>
 
                     <div class="form-actions">
@@ -156,12 +264,51 @@
                             <input type="checkbox" name="remove_image" value="1"> Remove current photo
                         </label>
                     @endif
+
+                    @error('image')
+                        <p class="error">{{ $message }}</p>
+                    @enderror
+
+                    <div class="extra-photos">
+                        <h3>More photos</h3>
+                        <p class="hint">Add up to {{ \App\Models\Facility::MAX_PHOTOS - 1 }} more photos. On the Explore page they change every second when the mouse is over the card.</p>
+
+                        @if ($facility->exists && $facility->photos->isNotEmpty())
+                            <div class="extra-grid">
+                                @foreach ($facility->photos as $photo)
+                                    <label class="extra-item">
+                                        <img src="{{ $photo->url }}" alt="Extra photo {{ $loop->iteration }}">
+                                        <span><input type="checkbox" name="remove_photos[]" value="{{ $photo->id }}"> Remove</span>
+                                    </label>
+                                @endforeach
+                            </div>
+                        @endif
+
+                        <div class="field">
+                            <input id="photos" type="file" name="photos[]" accept="image/jpeg,image/png,image/webp" class="file-input" multiple>
+                            @error('photos')
+                                <p class="error">{{ $message }}</p>
+                            @enderror
+                            @error('photos.*')
+                                <p class="error">{{ $message }}</p>
+                            @enderror
+                        </div>
+
+                        <div class="extra-grid" id="photosPreview"></div>
+                    </div>
                 </aside>
             </div>
         </form>
     </main>
 
     <script>
+        // Opening hours are only needed for walk-in spaces
+        document.querySelectorAll('input[name="requires_booking"]').forEach(function (radio) {
+            radio.addEventListener('change', function () {
+                document.getElementById('openingHours').hidden = radio.value === '1';
+            });
+        });
+
         // Show the chosen photo before uploading
         document.getElementById('image').addEventListener('change', function (event) {
             const file = event.target.files[0];
@@ -169,6 +316,19 @@
             if (!file) { return; }
             preview.style.backgroundImage = 'url(' + URL.createObjectURL(file) + ')';
             preview.classList.add('has-image');
+        });
+
+        // Show the extra photos before uploading
+        document.getElementById('photos').addEventListener('change', function (event) {
+            const previews = document.getElementById('photosPreview');
+            previews.replaceChildren();
+
+            [...event.target.files].forEach(function (file) {
+                const image = document.createElement('img');
+                image.src = URL.createObjectURL(file);
+                image.alt = file.name;
+                previews.appendChild(image);
+            });
         });
     </script>
 @endsection

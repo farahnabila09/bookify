@@ -101,6 +101,22 @@
 
         .logo span { color: var(--yellow); }
 
+        .logo {
+            display: inline-flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .logo-crest {
+            width: 54px;
+            height: 54px;
+            padding: 4px;
+            border-radius: 50%;
+            background: #fff;
+            object-fit: contain;
+            box-shadow: 0 4px 14px rgba(12, 39, 80, .35);
+        }
+
         .badge-campus {
             display: inline-flex;
             align-items: center;
@@ -404,7 +420,10 @@
     <div class="accent"></div>
 
     <aside class="brand">
-        <a href="{{ route('login') }}" class="logo anim">BOOK<span>IFY</span></a>
+        <a href="{{ route('login') }}" class="logo anim">
+            <img src="{{ asset('images/upsi-crest.png') }}" alt="UPSI logo" class="logo-crest">
+            <span style="color: #fff;">BOOK<span>IFY</span></span>
+        </a>
 
         <div>
             <span class="badge-campus anim d1"><span class="dot"></span> Universiti Pendidikan Sultan Idris</span>

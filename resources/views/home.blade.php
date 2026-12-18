@@ -40,7 +40,6 @@
         #app {
             width: 100%;
             min-height: 100vh;
-            background: var(--bg);
         }
 
 
@@ -57,7 +56,7 @@
         .hero {
             background: linear-gradient(120deg, var(--primary-dark), var(--primary));
             color: white;
-            padding: 65px 8% 85px;
+            padding: 55px 8% 60px;
         }
 
         .topbar {
@@ -103,40 +102,6 @@
             font-size: 22px;
         }
 
-        /* SEARCH */
-
-        .search-wrap {
-            width: 84%;
-            max-width: 850px;
-            margin: -30px auto 0;
-            position: relative;
-        }
-
-        .search-box {
-            display: flex;
-            align-items: center;
-            gap: 13px;
-            background: white;
-            padding: 17px 20px;
-            border: 1px solid var(--line);
-            border-radius: 12px;
-            box-shadow: 0 8px 25px #14223b12;
-        }
-
-        .search-box span {
-            font-size: 20px;
-        }
-
-        .search-box input {
-            width: 100%;
-            border: none;
-            outline: none;
-            background: transparent;
-            color: var(--ink);
-            font: inherit;
-            font-size: 14px;
-        }
-
         /* MAIN CONTENT */
 
         .section {
@@ -162,37 +127,99 @@
             font-size: 13px;
         }
 
-        /* CATEGORY FILTER */
+        .about-logo {
+            display: block;
+            height: 72px;
+            width: auto;
+            margin-bottom: 18px;
+        }
 
-        .categories {
+        /* SEARCH AND FILTERS */
+
+        .filters {
+            display: grid;
+            grid-template-columns: minmax(0, 2fr) repeat(3, minmax(0, 1fr));
+            gap: 12px;
+            background: rgba(255, 255, 255, .94);
+            border: 1px solid #c3d0e4;
+            border-radius: 14px;
+            padding: 14px;
+            box-shadow: 0 6px 18px rgba(12, 39, 80, .08);
+        }
+
+        .filters.walkin {
+            grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+        }
+
+        .filter {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--muted);
+        }
+
+        .filter input,
+        .filter select {
+            height: 46px;
+            width: 100%;
+            border: 1px solid #c3d0e4;
+            border-radius: 10px;
+            background: white;
+            color: var(--ink);
+            padding: 0 14px;
+            font: inherit;
+            font-size: 14px;
+            font-weight: 400;
+        }
+
+        .filter input:focus,
+        .filter select:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 4px rgba(23, 63, 120, .12);
+        }
+
+        .facility-card[hidden] {
+            display: none;
+        }
+
+        .walkin-note {
+            background: #e1f5e9;
+            color: #146c43;
+            border-radius: 9px;
+            padding: 11px 14px;
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 18px;
+        }
+
+        .badges {
             display: flex;
             flex-wrap: wrap;
-            gap: 10px;
-            padding-bottom: 8px;
+            gap: 6px;
+            margin-top: 12px;
         }
 
-        .category {
-            border: 1px solid var(--line);
-            border-radius: 30px;
-            padding: 10px 17px;
-            background: white;
-            color: var(--muted);
-            font-family: inherit;
-            font-size: 13px;
-            font-weight: 600;
-            cursor: pointer;
-            transition: 0.2s;
+        .badge {
+            display: inline-block;
+            padding: 4px 9px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 700;
+            background: #f2f5fa;
+            color: #3d4a61;
         }
 
-        .category:hover {
-            border-color: var(--primary);
-            color: var(--primary);
-        }
-
-        .category.active {
+        .badge.campus-ksas {
             background: var(--primary);
             color: white;
-            border-color: var(--primary);
+        }
+
+        .badge.campus-ksajs {
+            background: #5b3a00;
+            color: white;
         }
 
         /* FACILITY CARDS */
@@ -237,6 +264,46 @@
             width: 100%;
             height: 100%;
             object-fit: cover;
+            transition: opacity .25s;
+        }
+
+        .facility-art .photo.fading {
+            opacity: .35;
+        }
+
+        /* Slideshow dots: one per photo, the white one is showing */
+        .slide-dots {
+            position: absolute;
+            left: 0;
+            right: 0;
+            bottom: 10px;
+            display: flex;
+            justify-content: center;
+            gap: 6px;
+        }
+
+        .slide-dots span {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, .5);
+            box-shadow: 0 0 3px rgba(0, 0, 0, .35);
+        }
+
+        .slide-dots span.active {
+            background: white;
+        }
+
+        .photo-count {
+            position: absolute;
+            top: 14px;
+            right: 14px;
+            background: rgba(12, 39, 80, .75);
+            color: white;
+            border-radius: 20px;
+            padding: 5px 9px;
+            font-size: 11px;
+            font-weight: 700;
         }
 
         .status {
@@ -396,7 +463,10 @@
 
         @media (max-width: 767px) {
 
-
+            .filters,
+            .filters.walkin {
+                grid-template-columns: 1fr;
+            }
 
             .hero {
                 padding: 40px 7% 65px;
@@ -404,10 +474,6 @@
 
             .hero h1 {
                 font-size: 34px;
-            }
-
-            .search-wrap {
-                width: 88%;
             }
 
             .section {
@@ -600,57 +666,62 @@
 
     </header>
 
-    <!-- SEARCH -->
+    <!-- SEARCH AND FILTERS -->
 
-    <div class="search-wrap">
-
-        <div class="search-box">
-            <span>🔎</span>
-
-            <input
-                type="search"
-                id="facilitySearch"
-                placeholder="Search rooms, halls, sports..."
-            >
-        </div>
-
-    </div>
-
-    <!-- FACILITY HEADING AND FILTERS -->
-
-    <section class="section">
+    <section class="section" id="facilities">
 
         <div class="section-heading">
 
-            <h2>Explore Facilities</h2>
+            <h2>Facilities to Book</h2>
 
             <span class="count" id="facilityCount">
-                {{ $facilities->count() }} places
+                {{ $facilities->count() }} {{ \Illuminate\Support\Str::plural('place', $facilities->count()) }}
             </span>
 
         </div>
 
-        <div class="categories" id="categoryFilters">
+        <p class="walkin-note">
+            Looking for a lounge, library or surau? They need no booking:
+            see <a href="{{ route('facilities.walk-in') }}">Walk-in Spaces</a>.
+        </p>
 
-            <button class="category active" data-category="all">
-                All Facilities
-            </button>
+        <div class="filters" role="search">
 
-            <button class="category" data-category="study">
-                📚 Study
-            </button>
+            <label class="filter">
+                Search
+                <input type="search" id="facilitySearch" placeholder="Search rooms, courts, fields...">
+            </label>
 
-            <button class="category" data-category="meeting">
-                🤝 Meeting
-            </button>
+            <label class="filter">
+                    Type
+                    <select data-filter="type">
+                        <option value="all">All types</option>
+                        <option value="sports">Sports</option>
+                        <option value="meeting">Meeting</option>
+                        <option value="study">Study</option>
+                        <option value="lab">Lab</option>
+                    </select>
+                </label>
 
-            <button class="category" data-category="lab">
-                🧪 Lab
-            </button>
+            <label class="filter">
+                Campus
+                <select data-filter="campus">
+                    <option value="all">All campuses</option>
+                    @foreach (\App\Enums\Campus::cases() as $campus)
+                        <option value="{{ $campus->value }}">{{ $campus->label() }}</option>
+                    @endforeach
+                </select>
+            </label>
 
-            <button class="category" data-category="sports">
-                ⚽ Sports
-            </button>
+            <label class="filter">
+                    Indoor / Outdoor
+                    <select data-filter="setting">
+                        <option value="all">All</option>
+                        @foreach (\App\Enums\FacilitySetting::cases() as $setting)
+                            <option value="{{ $setting->value }}">{{ $setting->label() }}</option>
+                        @endforeach
+                    </select>
+                </label>
 
         </div>
 
@@ -664,109 +735,7 @@
 
             @forelse ($facilities as $facility)
 
-                @php
-                    $category = strtolower($facility->category);
-
-                    if (str_contains($category, 'sport')) {
-                        $filterCategory = 'sports';
-                        $emoji = '⚽';
-                        $displayCategory = 'Sports';
-
-                    } elseif (str_contains($category, 'seminar')) {
-                        $filterCategory = 'meeting';
-                        $emoji = '🗣️';
-                        $displayCategory = 'Meeting';
-
-                    } elseif (str_contains($category, 'lab')) {
-                        $filterCategory = 'lab';
-                        $emoji = '🧪';
-                        $displayCategory = 'Lab';
-
-                    } else {
-                        $filterCategory = 'study';
-                        $emoji = '📚';
-                        $displayCategory = 'Study';
-                    }
-                @endphp
-
-                <article
-                    class="facility-card"
-                    data-name="{{ strtolower($facility->name) }}"
-                    data-category="{{ $filterCategory }}"
-                >
-
-                    <div class="facility-art">
-
-                        @if ($facility->image_url)
-                            <img class="photo" src="{{ $facility->image_url }}" alt="{{ $facility->name }}" loading="lazy">
-                        @else
-                            <span class="emoji">{{ $emoji }}</span>
-                        @endif
-
-                        @if ($facility->is_available)
-                            <span class="status">
-                                ● Listed as available
-                            </span>
-                        @else
-                            <span class="status unavailable">
-                                ● Unavailable
-                            </span>
-                        @endif
-
-                    </div>
-
-                    <div class="facility-body">
-
-                        <div class="facility-top">
-
-                            <div>
-                                <h3>{{ $facility->name }}</h3>
-
-                                <span class="category-label">
-                                    {{ $displayCategory }}
-                                </span>
-                            </div>
-
-                            <span class="heart">♡</span>
-
-                        </div>
-
-                        <p class="facility-description">
-                            {{ $facility->description ?: 'Facility information will be updated soon.' }}
-                        </p>
-
-                        <div class="facility-meta">
-
-                            <span>
-                                📍 {{ $facility->location }}
-                            </span>
-
-                            @if ($facility->capacity)
-                                <span>
-                                    👥 Up to {{ $facility->capacity }} people
-                                </span>
-                            @endif
-
-                        </div>
-
-                        <div class="facility-footer">
-
-                            <span class="availability {{ $facility->is_available ? '' : 'unavailable' }}">
-                                {{ $facility->is_available ? 'Listed as available' : 'Currently unavailable' }}
-                            </span>
-
-                            <a
-                                href="{{ route('facilities.show', $facility) }}"
-                                class="view-btn"
-                            >
-                                View Details →
-                            </a>
-
-                        </div>
-
-                    </div>
-
-                </article>
+                @include('partials.facility-card', ['facility' => $facility])
 
             @empty
 
@@ -789,7 +758,7 @@
         </div>
 
         <div class="empty" id="noResults" style="display: none;">
-            No matching facilities found. Try another search.
+            No matching facilities found. Try another search or filter.
         </div>
 
     </section>
@@ -797,6 +766,8 @@
     <!-- ABOUT -->
 
     <section class="about" id="about">
+
+        <img src="{{ asset('images/upsi-logo.png') }}" alt="Universiti Pendidikan Sultan Idris" class="about-logo">
 
         <h2>About BOOKIFY</h2>
 
@@ -820,43 +791,26 @@
 <script>
 
     const searchInput = document.getElementById('facilitySearch');
-
-    const cards = [
-        ...document.querySelectorAll('.facility-card')
-    ];
-
-    const categoryButtons = [
-        ...document.querySelectorAll('.category')
-    ];
-
+    const filterSelects = [...document.querySelectorAll('[data-filter]')];
+    const cards = [...document.querySelectorAll('.facility-card')];
     const countLabel = document.getElementById('facilityCount');
-
     const noResults = document.getElementById('noResults');
 
-    let selectedCategory = 'all';
 
-
-    // SEARCH AND CATEGORY FILTER
+    // SEARCH AND DROPDOWN FILTERS
 
     function filterFacilities() {
 
         const query = searchInput.value.toLowerCase().trim();
-
         let visibleCount = 0;
 
         cards.forEach(card => {
 
-            const matchesName =
-                card.dataset.name.includes(query);
-
-            const matchesCategory =
-                selectedCategory === 'all' ||
-                card.dataset.category === selectedCategory;
-
             const show =
-                matchesName && matchesCategory;
+                card.dataset.name.includes(query) &&
+                filterSelects.every(select => select.value === 'all' || card.dataset[select.dataset.filter] === select.value);
 
-            card.style.display = show ? '' : 'none';
+            card.hidden = !show;
 
             if (show) {
                 visibleCount++;
@@ -864,39 +818,62 @@
 
         });
 
-        countLabel.textContent =
-            visibleCount +
-            (visibleCount === 1 ? ' place' : ' places');
-
-        noResults.style.display =
-            cards.length > 0 && visibleCount === 0
-                ? 'block'
-                : 'none';
+        countLabel.textContent = visibleCount + (visibleCount === 1 ? ' place' : ' places');
+        noResults.style.display = cards.length > 0 && visibleCount === 0 ? 'block' : 'none';
 
     }
 
-
     searchInput.addEventListener('input', filterFacilities);
+    filterSelects.forEach(select => select.addEventListener('change', filterFacilities));
 
 
-    categoryButtons.forEach(button => {
+    // PHOTO SLIDESHOW: photos change every second while the mouse is over a card
 
-        button.addEventListener('click', () => {
+    cards.filter(card => card.dataset.photos).forEach(card => {
 
-            selectedCategory = button.dataset.category;
+        const photos = JSON.parse(card.dataset.photos);
+        const image = card.querySelector('.photo');
+        const dots = [...card.querySelectorAll('.slide-dots span')];
+        let index = 0;
+        let timer = null;
 
-            categoryButtons.forEach(item => {
+        // Load the other photos early so the change is smooth
+        photos.slice(1).forEach(url => { new Image().src = url; });
 
-                item.classList.toggle(
-                    'active',
-                    item === button
-                );
+        function show(next) {
+            index = next;
+            image.classList.add('fading');
 
-            });
+            setTimeout(() => {
+                image.src = photos[index];
+                image.classList.remove('fading');
+            }, 150);
 
-            filterFacilities();
+            dots.forEach((dot, dotIndex) => dot.classList.toggle('active', dotIndex === index));
+        }
 
-        });
+        function start() {
+            if (timer) {
+                return;
+            }
+
+            show((index + 1) % photos.length);
+            timer = setInterval(() => show((index + 1) % photos.length), 1000);
+        }
+
+        function stop() {
+            clearInterval(timer);
+            timer = null;
+
+            if (index !== 0) {
+                show(0);
+            }
+        }
+
+        card.addEventListener('mouseenter', start);
+        card.addEventListener('mouseleave', stop);
+        card.addEventListener('focusin', start);
+        card.addEventListener('focusout', stop);
 
     });
 
@@ -925,9 +902,6 @@
         });
 
     }
-
-
-    // PROFILE PLACEHOLDER
 
 
 </script>

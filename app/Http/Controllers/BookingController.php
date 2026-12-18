@@ -25,11 +25,16 @@ class BookingController extends Controller
 
     public function create(Facility $facility)
     {
+        // Walk-in spaces (lounge, library…) are used without booking
+        abort_if($facility->isWalkIn(), 404);
+
         return view('bookings.create', compact('facility'));
     }
 
     public function store(Request $request, Facility $facility)
     {
+        abort_if($facility->isWalkIn(), 404);
+
         $validated = $request->validate([
             'booking_date' => 'required|date|after_or_equal:today',
             'start_time' => 'required|date_format:H:i',

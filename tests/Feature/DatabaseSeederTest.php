@@ -17,7 +17,9 @@ class DatabaseSeederTest extends TestCase
         $this->seed();
         $this->seed();
 
-        $this->assertSame(3, Facility::count());
+        $this->assertSame(36, Facility::count());
+        $this->assertSame(2, Facility::where('requires_booking', false)->count());
+        $this->assertSame(2, Facility::where('name', 'Gelanggang Tenis 2')->count());
         $this->assertSame('admin', User::where('email', 'admin@bookify.com')->value('role'));
         $this->assertSame('student', User::where('email', 'student@siswa.upsi.edu.my')->value('role'));
         $this->assertSame(2, User::count());

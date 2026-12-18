@@ -213,6 +213,10 @@
             border-color: var(--primary);
         }
 
+        input[type="date"] {
+            cursor: pointer;
+        }
+
         textarea {
             min-height: 100px;
             resize: vertical;
@@ -492,6 +496,10 @@
                             required
                         >
 
+                        <span class="hint" id="bookingDateText">
+                            Click the box to choose a date from the calendar.
+                        </span>
+
                         @error('booking_date')
                             <p class="error">{{ $message }}</p>
                         @enderror
@@ -619,6 +627,62 @@
     <footer>
         BOOKIFY · Smart Web-Based Facility Booking System in UPSI
     </footer>
+
+    <script>
+        /*
+         * The browser shows the date as mm/dd/yyyy, which is easy to fill wrongly
+         * when typing day first. Open the calendar on click and show the chosen
+         * date in words so the student can check it.
+         */
+        (function () {
+            const dateInput = document.getElementById('booking_date');
+            const dateText = document.getElementById('bookingDateText');
+
+            if (!dateInput || !dateText) {
+                return;
+            }
+
+            const defaultText = dateText.textContent.trim();
+
+            dateInput.addEventListener('click', function () {
+                if (typeof dateInput.showPicker === 'function') {
+                    try {
+                        dateInput.showPicker();
+                    } catch (error) {
+                        // Some browsers block the picker; typing still works.
+                    }
+                }
+            });
+
+            function showChosenDate() {
+                if (!dateInput.value) {
+                    dateText.textContent = defaultText;
+                    dateText.style.color = '';
+                    return;
+                }
+
+                const chosen = new Date(dateInput.value + 'T00:00:00');
+
+                if (dateInput.min && dateInput.value < dateInput.min) {
+                    dateText.textContent = 'This date has already passed. Please choose today or a later date.';
+                    dateText.style.color = 'var(--red)';
+                    return;
+                }
+
+                dateText.textContent = 'Chosen date: ' + chosen.toLocaleDateString('en-GB', {
+                    weekday: 'long',
+                    day: 'numeric',
+                    month: 'long',
+                    year: 'numeric',
+                });
+                dateText.style.color = 'var(--primary)';
+            }
+
+            dateInput.addEventListener('change', showChosenDate);
+            dateInput.addEventListener('input', showChosenDate);
+            showChosenDate();
+        })();
+    </script>
 
 </body>
 </html>
