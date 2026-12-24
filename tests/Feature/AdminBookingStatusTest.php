@@ -6,8 +6,6 @@ use App\Models\Booking;
 use App\Models\Facility;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\MessageBag;
-use Illuminate\Support\ViewErrorBag;
 use Tests\TestCase;
 
 class AdminBookingStatusTest extends TestCase
@@ -41,7 +39,7 @@ class AdminBookingStatusTest extends TestCase
             'facility_id' => $this->facility->id,
             'requester_name' => $student->name,
             'requester_email' => $student->email,
-            'booking_date' => now()->addDay()->toDateString(),
+            'booking_date' => now()->addDays(3)->toDateString(),
             'start_time' => $start,
             'end_time' => $end,
             'purpose' => 'Study group',

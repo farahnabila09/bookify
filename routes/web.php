@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\FacilityController as AdminFacilityController;
+use App\Http\Controllers\Admin\FacilityStatisticsController;
 use App\Http\Controllers\Admin\UserController as AdminUserController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BookingController;
@@ -77,6 +78,9 @@ Route::middleware('auth')->group(function () {
 
         Route::get('/bookings', [BookingController::class, 'index'])
             ->name('bookings.index');
+
+        Route::patch('/bookings/{booking}/cancel', [BookingController::class, 'cancel'])
+            ->name('bookings.cancel');
     });
 
     // Profile
@@ -118,4 +122,8 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     // Registered users
     Route::get('/users', [AdminUserController::class, 'index'])
         ->name('users.index');
+
+    // Most booked facilities (statistics, separate from approving bookings)
+    Route::get('/statistics', FacilityStatisticsController::class)
+        ->name('statistics');
 });

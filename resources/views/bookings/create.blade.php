@@ -272,6 +272,21 @@
             background: var(--primary-dark);
         }
 
+        .booking-rules {
+            background: #eef4fc;
+            border: 1px solid #d6e3f5;
+            border-radius: 10px;
+            padding: 13px 16px;
+            margin-bottom: 20px;
+            color: #173f78;
+            font-size: 13px;
+            line-height: 1.6;
+        }
+
+        .booking-rules ul {
+            margin: 6px 0 0 18px;
+        }
+
         .note {
             margin-top: 16px;
             color: var(--muted);
@@ -343,7 +358,7 @@
 
     <!-- NAVIGATION -->
 
-    @include('partials.nav', ['active' => 'explore'])
+    @include('partials.nav', ['active' => 'book'])
 
     <main class="page">
 
@@ -408,6 +423,15 @@
                 <p class="form-description">
                     Enter your personal information and preferred booking schedule.
                 </p>
+
+                <div class="booking-rules" role="note">
+                    <strong>Before you book:</strong>
+                    <ul>
+                        <li>Bookings must be made at least {{ \App\Models\Booking::MIN_NOTICE_HOURS }} hours before the start time.</li>
+                        <li>An admin decides within 24 hours of your request (or before the start time, if sooner).</li>
+                        <li>If no decision is made in time, the request expires and is not confirmed.</li>
+                    </ul>
+                </div>
 
                 @if ($errors->any())
 
@@ -615,7 +639,7 @@
 
                 <p class="note">
                     Your request will be recorded as pending until it is reviewed.
-                    Submitting a request does not confirm the booking.
+                    Submitting a request does not confirm the booking. Pending requests with no decision within 24 hours expire automatically.
                 </p>
 
             </form>

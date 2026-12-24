@@ -87,7 +87,7 @@
 
         .stats {
             display: grid;
-            grid-template-columns: repeat(4, 1fr);
+            grid-template-columns: repeat(6, 1fr);
             gap: 17px;
             margin-bottom: 35px;
         }
@@ -124,6 +124,42 @@
         .stat-card.rejected .stat-number {
             color: var(--red);
         }
+
+        .stat-card.expired .stat-number {
+            color: #4a5568;
+        }
+
+        .stat-card.cancelled .stat-number {
+            color: #5b3d99;
+        }
+
+        /* Link to the separate Most Booked Facilities page */
+        .stats-link {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            margin-bottom: 35px;
+            padding: 18px 22px;
+            background: #ffffff;
+            border: 1px solid #e4e9f2;
+            border-radius: 16px;
+            color: #5f6d85;
+            font-size: 14px;
+            text-decoration: none;
+            transition: border-color .2s, box-shadow .2s;
+        }
+
+        .stats-link strong {
+            display: block;
+            color: #173f78;
+            font-family: 'Source Serif 4', serif;
+            font-size: 19px;
+            margin-bottom: 2px;
+        }
+
+        .stats-link > span:last-child { color: #173f78; font-size: 22px; font-weight: 700; }
+        .stats-link:hover { border-color: #173f78; box-shadow: 0 8px 20px rgba(23, 63, 120, .10); }
 
         .section-heading {
             display: flex;
@@ -200,6 +236,16 @@
             color: #b42318;
         }
 
+        .status.expired {
+            background: #eceef2;
+            color: #4a5568;
+        }
+
+        .status.cancelled {
+            background: #f1ecfa;
+            color: #5b3d99;
+        }
+
         .details {
             border-top: 1px solid var(--line);
             padding-top: 15px;
@@ -253,12 +299,14 @@
             background: #ffe0e0;
         }
 
-        .booking.overdue {
+        /* Red: past 20 of the 24 hours (or overdue). Amber: past the halfway point. */
+        .booking.overdue,
+        .booking.urgent {
             border: 2px solid var(--red);
             box-shadow: 0 4px 16px rgba(198, 40, 40, 0.12);
         }
 
-        .booking.urgent {
+        .booking.warning {
             border: 2px solid #e0a106;
         }
 
@@ -275,12 +323,18 @@
             color: var(--muted);
         }
 
-        .deadline.overdue {
+        .deadline {
+            flex-wrap: wrap;
+            line-height: 1.5;
+        }
+
+        .deadline.overdue,
+        .deadline.urgent {
             background: #fff0f0;
             color: #b42318;
         }
 
-        .deadline.urgent {
+        .deadline.warning {
             background: #fff3d6;
             color: #946200;
         }
@@ -338,7 +392,7 @@
 
         @media (max-width: 850px) {
             .stats {
-                grid-template-columns: repeat(2, 1fr);
+                grid-template-columns: repeat(3, 1fr);
             }
 
             .booking-list {
@@ -360,6 +414,10 @@
 
             .dashboard-tag {
                 display: none;
+            }
+
+            .stats {
+                grid-template-columns: repeat(2, 1fr);
             }
 
             .stat-card {
@@ -388,8 +446,11 @@
     $pendingCount = $bookings->where('status', 'pending')->count();
     $approvedCount = $bookings->where('status', 'approved')->count();
     $rejectedCount = $bookings->where('status', 'rejected')->count();
-    $overdueCount = $bookings->filter->isReviewOverdue()->count();
-    $urgentCount = $bookings->filter->isReviewUrgent()->count();
+    $expiredCount = $bookings->where('status', 'expired')->count();
+    $cancelledCount = $bookings->where('status', 'cancelled')->count();
+    $urgentCount = $bookings->filter(fn ($booking) => $booking->isReviewUrgent() || $booking->isReviewOverdue())->count();
+    $warningCount = $bookings->filter->isReviewWarning()->count();
+    $waitedFor = fn ($moment) => $moment->diffForHumans(syntax: \Carbon\CarbonInterface::DIFF_ABSOLUTE, parts: 2);
 @endphp
 
 @include('partials.nav', ['active' => 'admin'])
@@ -419,20 +480,20 @@
         </div>
     @endif
 
-    @if ($overdueCount > 0)
+    @if ($urgentCount > 0)
         <div class="review-alert">
             <strong>⚠ Action needed:</strong>
-            {{ $overdueCount }} pending {{ Str::plural('booking', $overdueCount) }}
-            {{ $overdueCount === 1 ? 'has' : 'have' }} passed the 24-hour review deadline.
-            Please approve or reject {{ $overdueCount === 1 ? 'it' : 'them' }} as soon as possible.
+            {{ $urgentCount }} pending {{ Str::plural('request', $urgentCount) }}
+            {{ $urgentCount === 1 ? 'is' : 'are' }} about to expire.
+            Please approve or reject {{ $urgentCount === 1 ? 'it' : 'them' }} now. Requests with no decision expire automatically.
         </div>
     @endif
 
-    @if ($urgentCount > 0)
+    @if ($warningCount > 0)
         <div class="review-alert warning">
             <strong>⏰ Reminder:</strong>
-            {{ $urgentCount }} pending {{ Str::plural('booking', $urgentCount) }}
-            {{ $urgentCount === 1 ? 'needs' : 'need' }} a decision within the next {{ \App\Models\Booking::URGENT_REVIEW_HOURS }} hours.
+            {{ $warningCount }} pending {{ Str::plural('request', $warningCount) }}
+            {{ $warningCount === 1 ? 'has' : 'have' }} used more than half of {{ $warningCount === 1 ? 'its' : 'their' }} decision time.
         </div>
     @endif
 
@@ -458,14 +519,30 @@
             <div class="stat-number">{{ $rejectedCount }}</div>
         </div>
 
+        <div class="stat-card expired">
+            <p class="stat-title">Expired</p>
+            <div class="stat-number">{{ $expiredCount }}</div>
+        </div>
+
+        <div class="stat-card cancelled">
+            <p class="stat-title">Cancelled</p>
+            <div class="stat-number">{{ $cancelledCount }}</div>
+        </div>
+
     </section>
 
-    @include('admin.partials.usage-chart')
+    <a href="{{ route('admin.statistics') }}" class="stats-link">
+        <span>
+            <strong>Most Booked Facilities</strong>
+            See which facilities students book the most, as a ranked chart.
+        </span>
+        <span aria-hidden="true">→</span>
+    </a>
 
     <section>
 
         <div class="section-heading">
-            <h2>Booking Management</h2>
+            <h2>Booking Approval Management</h2>
             <span class="booking-count">
                 {{ $totalCount }} booking requests
             </span>
@@ -476,7 +553,12 @@
             @forelse ($bookings as $booking)
 
                 @php
-                    $reviewState = $booking->isReviewOverdue() ? 'overdue' : ($booking->isReviewUrgent() ? 'urgent' : '');
+                    $reviewState = match (true) {
+                        $booking->isReviewOverdue() => 'overdue',
+                        $booking->isReviewUrgent() => 'urgent',
+                        $booking->isReviewWarning() => 'warning',
+                        default => '',
+                    };
                 @endphp
 
                 <article class="booking {{ $reviewState }}">
@@ -521,14 +603,18 @@
                     @if ($booking->status === 'pending')
 
                         <div class="deadline {{ $reviewState }}">
-                            @if ($reviewState === 'overdue')
-                                ⚠ Overdue by {{ $booking->reviewDeadline()->diffForHumans(syntax: \Carbon\CarbonInterface::DIFF_ABSOLUTE, parts: 2) }}
-                            @elseif ($reviewState === 'urgent')
-                                ⏰ Only {{ $booking->reviewDeadline()->diffForHumans(syntax: \Carbon\CarbonInterface::DIFF_ABSOLUTE, parts: 2) }} left to review
-                            @else
-                                🕒 {{ $booking->reviewDeadline()->diffForHumans(syntax: \Carbon\CarbonInterface::DIFF_ABSOLUTE, parts: 2) }} left to review
-                            @endif
-                            · submitted {{ $booking->created_at->diffForHumans() }}
+                            <span>
+                                @if ($reviewState === 'overdue')
+                                    ⚠ Decision deadline passed – this request is expiring
+                                @elseif ($reviewState === 'urgent')
+                                    ⚠ Expires in {{ $waitedFor($booking->decisionDeadline()) }}
+                                @elseif ($reviewState === 'warning')
+                                    ⏰ {{ $waitedFor($booking->decisionDeadline()) }} left to decide
+                                @else
+                                    🕒 {{ $waitedFor($booking->decisionDeadline()) }} left to decide
+                                @endif
+                            </span>
+                            <span style="font-weight:500">Pending for {{ $waitedFor($booking->created_at) }} · decide by {{ $booking->decisionDeadline()->format('D, d M, g:i A') }}</span>
                         </div>
 
                         <div class="actions">
@@ -562,7 +648,16 @@
                     @else
 
                         <div class="processed">
-                            This booking has been {{ $booking->status }}.
+                            @if ($booking->status === 'expired')
+                                Expired {{ $booking->expired_at?->format('d M Y, g:i A') }}: no decision was made in time. It can no longer be approved or rejected.
+                            @elseif ($booking->status === 'cancelled')
+                                Cancelled by the student {{ $booking->cancelled_at?->format('d M Y, g:i A') }}. The time slot was released.
+                                @if ($booking->cancellation_reason)
+                                    <br><span style="font-weight:500">Reason: {{ $booking->cancellation_reason }}</span>
+                                @endif
+                            @else
+                                This booking has been {{ $booking->status }}.
+                            @endif
                         </div>
 
                     @endif

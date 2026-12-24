@@ -1288,6 +1288,9 @@
 
             refreshStatus();
             setInterval(refreshStatus, 60000);
+
+            // After Back, the browser puts the previous search text back: apply it again
+            window.addEventListener('pageshow', applyFilters);
         })();
     </script>
 

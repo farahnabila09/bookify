@@ -1,7 +1,7 @@
 {{--
     Shared top navigation for BOOKIFY.
-    Usage: @include('partials.nav', ['active' => 'explore'])
-    Active values: explore, walk-in, bookings, profile, admin, facilities, users
+    Usage: @include('partials.nav', ['active' => 'book'])
+    Active values: walk-in (Explore), book (Book a Facility), bookings, profile, admin, statistics, facilities, users
     Admin pages and Log out live in the Profile dropdown.
 --}}
 @php($active = $active ?? null)
@@ -135,15 +135,15 @@
     .site-nav-profile {
         display: inline-flex;
         align-items: center;
-        gap: 10px;
-        min-height: 44px;
-        padding: 4px 16px 4px 4px;
+        gap: 11px;
+        min-height: 52px;
+        padding: 5px 20px 5px 5px;
         border: 0;
         border-radius: 999px;
         background: #12306a;
         color: #ffffff;
         font: inherit;
-        font-size: 15px;
+        font-size: 16px;
         font-weight: 600;
         cursor: pointer;
         transition: background .2s;
@@ -153,16 +153,16 @@
     .site-nav-profile.active { box-shadow: 0 0 0 3px rgba(200, 16, 46, .35); }
 
     .site-nav-profile svg {
-        width: 16px;
-        height: 16px;
+        width: 18px;
+        height: 18px;
         transition: transform .2s;
     }
 
     .site-nav-profile[aria-expanded="true"] svg { transform: rotate(180deg); }
 
     .site-nav-avatar {
-        width: 36px;
-        height: 36px;
+        width: 42px;
+        height: 42px;
         flex-shrink: 0;
         border-radius: 50%;
         object-fit: cover;
@@ -171,7 +171,7 @@
         background: #ffffff;
         color: #12306a;
         font-weight: 700;
-        font-size: 15px;
+        font-size: 17px;
     }
 
     .site-nav-dropdown {
@@ -292,6 +292,8 @@
         .site-nav-brand { font-size: 23px; }
         .site-nav-brand small { display: none; }
         .site-nav-profile .site-nav-profile-label { display: none; }
+        .site-nav-profile { min-height: 48px; padding-right: 14px; }
+        .site-nav-avatar { width: 38px; height: 38px; }
         .site-nav-links { gap: 0 16px; }
         .site-nav-item { font-size: 13px; }
     }
@@ -321,12 +323,11 @@
     </a>
 
     <div class="site-nav-links">
-        <a @class(['site-nav-item', 'active' => $active === 'explore']) href="{{ route('home') }}" aria-current="{{ $active === 'explore' ? 'page' : 'false' }}">Explore</a>
-
         @auth
-            <a @class(['site-nav-item', 'active' => $active === 'book']) href="{{ route('home') }}#facilities">Book a Facility</a>
+            {{-- Explore: browse campus spaces (no booking). Book a Facility: facilities that need a booking. --}}
+            <a @class(['site-nav-item', 'active' => $active === 'walk-in']) href="{{ route('facilities.walk-in') }}" aria-current="{{ $active === 'walk-in' ? 'page' : 'false' }}">Explore</a>
 
-            <a @class(['site-nav-item', 'active' => $active === 'walk-in']) href="{{ route('facilities.walk-in') }}" aria-current="{{ $active === 'walk-in' ? 'page' : 'false' }}">Walk-in Spaces</a>
+            <a @class(['site-nav-item', 'active' => $active === 'book']) href="{{ route('home') }}" aria-current="{{ $active === 'book' ? 'page' : 'false' }}">Book a Facility</a>
 
             @unless (auth()->user()->role === 'admin')
                 <a @class(['site-nav-item', 'active' => $active === 'bookings']) href="{{ route('bookings.index') }}" aria-current="{{ $active === 'bookings' ? 'page' : 'false' }}">My Bookings</a>
@@ -340,7 +341,7 @@
 
             <div class="site-nav-menu">
                 <button type="button"
-                        @class(['site-nav-profile', 'active' => in_array($active, ['profile', 'admin', 'facilities', 'users'], true)])
+                        @class(['site-nav-profile', 'active' => in_array($active, ['profile', 'admin', 'statistics', 'facilities', 'users'], true)])
                         id="siteNavProfile"
                         aria-expanded="false"
                         aria-controls="siteNavDropdown">
@@ -363,6 +364,7 @@
 
                     @if ($isAdmin)
                         <a @class(['active' => $active === 'admin']) href="{{ route('admin.bookings') }}">Admin Dashboard</a>
+                        <a @class(['active' => $active === 'statistics']) href="{{ route('admin.statistics') }}">Most Booked Facilities</a>
                         <a @class(['active' => $active === 'facilities']) href="{{ route('admin.facilities.index') }}">Manage Facilities</a>
                         <a @class(['active' => $active === 'users']) href="{{ route('admin.users.index') }}">Users</a>
                     @endif
@@ -380,6 +382,72 @@
         @endauth
     </div>
 </nav>
+
+<script>
+    /*
+     * Keep the scroll position when the user comes back with the browser's Back button
+     * (or reloads). The browser restores it on its own only when it kept the page in memory;
+     * otherwise the page is loaded again and its photos are not there yet, so it lands at the
+     * wrong place or at the top. The position is saved per page and put back once everything
+     * has loaded.
+     */
+    (function () {
+        if (!('sessionStorage' in window) || !('scrollRestoration' in history)) {
+            return;
+        }
+
+        const key = 'bookify-scroll:' + location.pathname + location.search;
+        const navigation = performance.getEntriesByType('navigation')[0];
+        const cameBack = navigation && (navigation.type === 'back_forward' || navigation.type === 'reload');
+
+        history.scrollRestoration = 'manual';
+
+        let saveTimer = null;
+
+        function save() {
+            try {
+                sessionStorage.setItem(key, String(Math.round(window.scrollY)));
+            } catch (error) {
+                // Storage full or blocked: nothing to restore later.
+            }
+        }
+
+        window.addEventListener('scroll', () => {
+            clearTimeout(saveTimer);
+            saveTimer = setTimeout(save, 150);
+        }, { passive: true });
+
+        window.addEventListener('pagehide', save);
+
+        if (!cameBack || location.hash) {
+            return;
+        }
+
+        const target = Number(sessionStorage.getItem(key) || 0);
+
+        if (target <= 0) {
+            return;
+        }
+
+        let userScrolled = false;
+        const stopOnUserScroll = () => { userScrolled = true; };
+        ['wheel', 'touchstart', 'keydown'].forEach(type => window.addEventListener(type, stopOnUserScroll, { once: true, passive: true }));
+
+        function restore() {
+            if (!userScrolled) {
+                window.scrollTo({ top: target, behavior: 'instant' });
+            }
+        }
+
+        restore();
+        document.addEventListener('DOMContentLoaded', restore);
+        window.addEventListener('load', () => {
+            restore();
+            // Late photos can still change the page height
+            setTimeout(restore, 250);
+        });
+    })();
+</script>
 
 @auth
     <script>

@@ -28,7 +28,7 @@ class BookingAccessTest extends TestCase
     private function bookingForm(): array
     {
         return [
-            'booking_date' => now()->addDay()->toDateString(),
+            'booking_date' => now()->addDays(3)->toDateString(),
             'start_time' => '09:00',
             'end_time' => '10:00',
             'purpose' => 'Study group',

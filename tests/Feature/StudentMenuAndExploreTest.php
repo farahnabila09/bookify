@@ -16,7 +16,10 @@ class StudentMenuAndExploreTest extends TestCase
         $this->actingAs(User::factory()->create())
             ->get(route('home'))
             ->assertOk()
-            ->assertSeeInOrder(['Explore', 'Book a Facility', 'Walk-in Spaces', 'My Bookings', 'Profile', 'My profile', 'Log out'])
+            ->assertSeeInOrder(['>Explore</a>', '>Book a Facility</a>', '>My Bookings</a>', 'Profile', 'My profile', 'Log out'], false)
+            ->assertSee('href="'.route('facilities.walk-in').'" aria-current="false">Explore</a>', false)
+            ->assertSee('class="site-nav-item active" href="'.route('home').'" aria-current="page">Book a Facility</a>', false)
+            ->assertDontSee('>Walk-in Spaces</a>', false)
             ->assertDontSee('Admin Dashboard')
             ->assertDontSee('Other Facilities');
     }
@@ -26,7 +29,7 @@ class StudentMenuAndExploreTest extends TestCase
         $this->actingAs(User::factory()->admin()->create())
             ->get(route('home'))
             ->assertOk()
-            ->assertSeeInOrder(['Explore', 'Book a Facility', 'Walk-in Spaces', 'id="siteNavProfile"', 'Admin Dashboard', 'Manage Facilities', 'Users', 'Log out'], false)
+            ->assertSeeInOrder(['>Explore</a>', '>Book a Facility</a>', 'id="siteNavProfile"', 'Admin Dashboard', 'Most Booked Facilities', 'Manage Facilities', 'Users', 'Log out'], false)
             ->assertDontSee('My Bookings');
     }
 
@@ -35,7 +38,7 @@ class StudentMenuAndExploreTest extends TestCase
         $this->actingAs(User::factory()->create())
             ->get(route('facilities.walk-in'))
             ->assertOk()
-            ->assertSee('class="site-nav-item active" href="'.route('facilities.walk-in').'" aria-current="page"', false);
+            ->assertSee('class="site-nav-item active" href="'.route('facilities.walk-in').'" aria-current="page">Explore</a>', false);
     }
 
     public function test_explore_has_dropdown_filters_and_no_book_or_walk_in_buttons(): void

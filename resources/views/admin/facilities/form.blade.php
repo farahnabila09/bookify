@@ -49,6 +49,34 @@
     .extra-item { display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: var(--muted); cursor: pointer; }
     .extra-item img, .extra-grid > img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 8px; border: 1px solid var(--line); }
     .extra-item span { display: flex; align-items: center; gap: 5px; }
+    .extra-item.is-removed img { opacity: .35; }
+
+    .new-photo { position: relative; margin: 0; }
+    .new-photo img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 8px; border: 1px solid var(--line); display: block; }
+    .new-photo figcaption { font-size: 11px; color: var(--muted); margin-top: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .new-photo button {
+        position: absolute;
+        top: 6px;
+        right: 6px;
+        min-height: 30px;
+        padding: 0 10px;
+        border: 0;
+        border-radius: 999px;
+        background: rgba(20, 34, 59, .85);
+        color: #ffffff;
+        font: inherit;
+        font-size: 12px;
+        font-weight: 600;
+        cursor: pointer;
+    }
+    .new-photo button:hover { background: var(--red); }
+
+    .photo-picker { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 8px; }
+    .photo-picker input[type="file"] { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+    .photo-picker .btn[aria-disabled="true"] { opacity: .5; cursor: not-allowed; }
+    .photo-status { font-size: 13px; color: var(--muted); }
+    .photo-error { color: var(--red); font-size: 13px; margin: 4px 0 10px; }
+    .photo-error:empty { display: none; }
 
     .toggle { display: flex; align-items: center; gap: 10px; font-weight: 600; cursor: pointer; }
     .toggle input { width: 18px; height: 18px; accent-color: var(--primary); }
@@ -271,21 +299,26 @@
 
                     <div class="extra-photos">
                         <h3>More photos</h3>
-                        <p class="hint">Add up to {{ \App\Models\Facility::MAX_PHOTOS - 1 }} more photos. On the Explore page they change every second when the mouse is over the card.</p>
+                        <p class="hint">Add up to {{ \App\Models\Facility::MAX_PHOTOS - 1 }} more photos (JPG, PNG or WEBP, up to 2 MB each). You can pick them all at once or one at a time. They change every second when the mouse is over the facility card.</p>
 
                         @if ($facility->exists && $facility->photos->isNotEmpty())
                             <div class="extra-grid">
                                 @foreach ($facility->photos as $photo)
                                     <label class="extra-item">
                                         <img src="{{ $photo->url }}" alt="Extra photo {{ $loop->iteration }}">
-                                        <span><input type="checkbox" name="remove_photos[]" value="{{ $photo->id }}"> Remove</span>
+                                        <span><input type="checkbox" name="remove_photos[]" value="{{ $photo->id }}" @checked(in_array($photo->id, old('remove_photos', []))) data-existing-photo> Remove</span>
                                     </label>
                                 @endforeach
                             </div>
                         @endif
 
                         <div class="field">
-                            <input id="photos" type="file" name="photos[]" accept="image/jpeg,image/png,image/webp" class="file-input" multiple>
+                            <div class="photo-picker">
+                                <input id="photos" type="file" name="photos[]" accept="image/jpeg,image/png,image/webp" multiple>
+                                <button type="button" class="btn secondary small" id="addPhotosButton" aria-describedby="photosStatus">+ Add photos</button>
+                                <span class="photo-status" id="photosStatus" aria-live="polite"></span>
+                            </div>
+                            <p class="photo-error" id="photosClientError" role="alert"></p>
                             @error('photos')
                                 <p class="error">{{ $message }}</p>
                             @enderror
@@ -318,17 +351,113 @@
             preview.classList.add('has-image');
         });
 
-        // Show the extra photos before uploading
-        document.getElementById('photos').addEventListener('change', function (event) {
-            const previews = document.getElementById('photosPreview');
-            previews.replaceChildren();
+        // Extra photos: keep every photo the admin picks (also when picked one at a time),
+        // show a preview with a Remove button for each, and check type, size and the limit.
+        (function () {
+            const maxExtra = {{ \App\Models\Facility::MAX_PHOTOS - 1 }};
+            const maxBytes = 2 * 1024 * 1024;
+            const allowedTypes = ['image/jpeg', 'image/png', 'image/webp'];
 
-            [...event.target.files].forEach(function (file) {
-                const image = document.createElement('img');
-                image.src = URL.createObjectURL(file);
-                image.alt = file.name;
-                previews.appendChild(image);
+            const input = document.getElementById('photos');
+            const addButton = document.getElementById('addPhotosButton');
+            const previews = document.getElementById('photosPreview');
+            const status = document.getElementById('photosStatus');
+            const errorBox = document.getElementById('photosClientError');
+            const existing = [...document.querySelectorAll('[data-existing-photo]')];
+            let chosen = [];
+
+            function keptExisting() {
+                return existing.filter(box => !box.checked).length;
+            }
+
+            function slotsLeft() {
+                return maxExtra - keptExisting() - chosen.length;
+            }
+
+            function syncInput() {
+                const transfer = new DataTransfer();
+                chosen.forEach(file => transfer.items.add(file));
+                input.files = transfer.files;
+            }
+
+            function render() {
+                previews.replaceChildren();
+
+                chosen.forEach((file, index) => {
+                    const figure = document.createElement('figure');
+                    figure.className = 'new-photo';
+
+                    const image = document.createElement('img');
+                    image.src = URL.createObjectURL(file);
+                    image.alt = 'New photo: ' + file.name;
+
+                    const remove = document.createElement('button');
+                    remove.type = 'button';
+                    remove.textContent = 'Remove';
+                    remove.setAttribute('aria-label', 'Remove ' + file.name);
+                    remove.addEventListener('click', () => {
+                        chosen.splice(index, 1);
+                        errorBox.textContent = '';
+                        syncInput();
+                        render();
+                    });
+
+                    const caption = document.createElement('figcaption');
+                    caption.textContent = file.name;
+
+                    figure.append(image, remove, caption);
+                    previews.appendChild(figure);
+                });
+
+                existing.forEach(box => box.closest('.extra-item').classList.toggle('is-removed', box.checked));
+
+                const left = slotsLeft();
+                addButton.setAttribute('aria-disabled', String(left <= 0));
+                status.textContent = left > 0
+                    ? 'You can add ' + left + ' more ' + (left === 1 ? 'photo' : 'photos') + '.'
+                    : 'Photo limit reached. Remove a photo to add another.';
+            }
+
+            addButton.addEventListener('click', () => {
+                if (slotsLeft() <= 0) {
+                    errorBox.textContent = 'You already have ' + maxExtra + ' extra photos. Remove one first to replace it.';
+                    return;
+                }
+
+                input.click();
             });
-        });
+
+            input.addEventListener('change', () => {
+                const messages = [];
+                const picked = [...input.files].filter(file => !chosen.includes(file));
+
+                picked.forEach(file => {
+                    if (!allowedTypes.includes(file.type)) {
+                        messages.push(file.name + ' is not a JPG, PNG or WEBP file.');
+                    } else if (file.size > maxBytes) {
+                        messages.push(file.name + ' is larger than 2 MB.');
+                    } else if (slotsLeft() <= 0) {
+                        messages.push(file.name + ' was not added: the limit is ' + maxExtra + ' extra photos.');
+                    } else {
+                        chosen.push(file);
+                    }
+                });
+
+                errorBox.textContent = messages.join(' ');
+                syncInput();
+                render();
+            });
+
+            existing.forEach(box => box.addEventListener('change', () => {
+                if (!box.checked && slotsLeft() < 0) {
+                    box.checked = true;
+                    errorBox.textContent = 'Remove one of the new photos first, to stay within ' + maxExtra + ' extra photos.';
+                }
+
+                render();
+            }));
+
+            render();
+        })();
     </script>
 @endsection

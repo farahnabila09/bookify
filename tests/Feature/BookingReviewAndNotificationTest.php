@@ -60,14 +60,15 @@ class BookingReviewAndNotificationTest extends TestCase
         $this->actingAs($this->student)
             ->followingRedirects()
             ->post(route('bookings.store', $this->facility), [
-                'booking_date' => now()->addDay()->toDateString(),
+                'booking_date' => now()->addDays(3)->toDateString(),
                 'start_time' => '09:00',
                 'end_time' => '10:00',
                 'purpose' => 'Study group',
             ])
             ->assertOk()
             ->assertSee('Booking Submitted Successfully!')
-            ->assertSee('less than 24 hours');
+            ->assertSee('less than 24 hours')
+            ->assertSee('not confirmed until an admin approves it');
     }
 
     public function test_pop_up_is_not_shown_on_a_normal_homepage_visit(): void
@@ -81,32 +82,50 @@ class BookingReviewAndNotificationTest extends TestCase
     public function test_review_deadline_flags(): void
     {
         $fresh = $this->bookingSubmittedHoursAgo(1);
-        $urgent = $this->bookingSubmittedHoursAgo(20);
+        $warning = $this->bookingSubmittedHoursAgo(13);
+        $urgent = $this->bookingSubmittedHoursAgo(21);
         $overdue = $this->bookingSubmittedHoursAgo(30);
         $processed = $this->bookingSubmittedHoursAgo(30, status: 'approved');
 
+        $this->assertFalse($fresh->isReviewWarning());
         $this->assertFalse($fresh->isReviewUrgent());
         $this->assertFalse($fresh->isReviewOverdue());
+        $this->assertTrue($warning->isReviewWarning());
+        $this->assertFalse($warning->isReviewUrgent());
         $this->assertTrue($urgent->isReviewUrgent());
+        $this->assertFalse($urgent->isReviewWarning());
         $this->assertFalse($urgent->isReviewOverdue());
         $this->assertTrue($overdue->isReviewOverdue());
         $this->assertFalse($overdue->isReviewUrgent());
         $this->assertFalse($processed->isReviewOverdue());
     }
 
-    public function test_admin_dashboard_lists_oldest_pending_first_and_warns_about_overdue(): void
+    public function test_admin_dashboard_lists_nearest_deadline_first_and_highlights_urgent(): void
     {
         $this->bookingSubmittedHoursAgo(1, 'Approved talk', 'approved');
         $this->bookingSubmittedHoursAgo(2, 'New pending');
-        $this->bookingSubmittedHoursAgo(30, 'Overdue pending');
-        $this->bookingSubmittedHoursAgo(20, 'Urgent pending');
+        $this->bookingSubmittedHoursAgo(13, 'Halfway pending');
+        $this->bookingSubmittedHoursAgo(21, 'Urgent pending');
 
         $this->actingAs($this->admin)
             ->get(route('admin.bookings'))
             ->assertOk()
-            ->assertSee('passed the 24-hour review deadline')
-            ->assertSee('Overdue by')
-            ->assertSeeInOrder(['Overdue pending', 'Urgent pending', 'New pending', 'Approved talk']);
+            ->assertSee('about to expire')
+            ->assertSee('more than half')
+            ->assertSee('Pending for 21 hours')
+            ->assertSeeInOrder(['Urgent pending', 'Halfway pending', 'New pending', 'Approved talk']);
+    }
+
+    public function test_admin_dashboard_expires_overdue_requests_instead_of_offering_a_decision(): void
+    {
+        $overdue = $this->bookingSubmittedHoursAgo(30, 'Overdue pending');
+
+        $this->actingAs($this->admin)
+            ->get(route('admin.bookings'))
+            ->assertOk()
+            ->assertSee('no decision was made in time');
+
+        $this->assertSame('expired', $overdue->fresh()->status);
     }
 
     public function test_student_is_emailed_when_booking_is_approved(): void

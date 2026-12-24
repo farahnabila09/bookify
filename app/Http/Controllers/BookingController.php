@@ -4,16 +4,30 @@ namespace App\Http\Controllers;
 
 use App\Models\Booking;
 use App\Models\Facility;
-use App\Notifications\BookingStatusUpdated;
+use App\Services\BookingNotifier;
+use App\Services\PendingBookingProcessor;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\Notification;
-use Throwable;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\Rule;
+use Illuminate\View\View;
 
 class BookingController extends Controller
 {
-    public function index(Request $request)
+    public function __construct(
+        private BookingNotifier $notifier,
+        private PendingBookingProcessor $pendingBookings,
+    ) {}
+
+    /**
+     * The student's own bookings, newest first.
+     */
+    public function index(Request $request): View
     {
+        // Safety net in case the scheduler is not running: show the real status
+        $this->pendingBookings->expireOverdue();
+
         $bookings = $request->user()
             ->bookings()
             ->with('facility')
@@ -23,7 +37,7 @@ class BookingController extends Controller
         return view('bookings.index', compact('bookings'));
     }
 
-    public function create(Facility $facility)
+    public function create(Facility $facility): View
     {
         // Walk-in spaces (lounge, library…) are used without booking
         abort_if($facility->isWalkIn(), 404);
@@ -31,7 +45,7 @@ class BookingController extends Controller
         return view('bookings.create', compact('facility'));
     }
 
-    public function store(Request $request, Facility $facility)
+    public function store(Request $request, Facility $facility): RedirectResponse
     {
         abort_if($facility->isWalkIn(), 404);
 
@@ -50,6 +64,17 @@ class BookingController extends Controller
                 ->withInput();
         }
 
+        // Admins need time to decide, so last-minute requests are not accepted
+        $startsAt = Carbon::parse($validated['booking_date'].' '.$validated['start_time']);
+
+        if ($startsAt->lt(now()->addHours(Booking::MIN_NOTICE_HOURS))) {
+            return back()
+                ->withErrors([
+                    'start_time' => 'Bookings must be made at least '.Booking::MIN_NOTICE_HOURS.' hours before the start time.',
+                ])
+                ->withInput();
+        }
+
         if (! $facility->isFreeAt($validated['booking_date'], $validated['start_time'], $validated['end_time'])) {
             return back()
                 ->withErrors([
@@ -58,7 +83,7 @@ class BookingController extends Controller
                 ->withInput();
         }
 
-        $request->user()->bookings()->create([
+        $booking = $request->user()->bookings()->create([
             ...$validated,
             'requester_name' => $request->user()->name,
             'requester_email' => $request->user()->email,
@@ -66,69 +91,105 @@ class BookingController extends Controller
             'status' => 'pending',
         ]);
 
+        $this->notifier->submitted($booking->load('facility', 'user'));
+
         // Shown as a pop-up on the homepage
         return redirect()
             ->route('home')
-            ->with('booking_submitted', true);
-    }
-
-    public function adminIndex()
-    {
-        // Pending bookings first, oldest first (closest to the 24-hour deadline);
-        // then processed bookings, newest first.
-        $bookings = Booking::with('facility')
-            ->orderByRaw("case when status = 'pending' then 0 else 1 end")
-            ->orderByRaw("case when status = 'pending' then created_at end asc")
-            ->latest()
-            ->get();
-
-        return view('admin.bookings', [
-            'bookings' => $bookings,
-            'facilityUsage' => $this->facilityUsage(),
-        ]);
+            ->with('booking_submitted', $booking->decisionDeadline()->format('D, d M Y, g:i A'));
     }
 
     /**
-     * Bookings per facility (pending + approved), most used first, for the dashboard chart.
-     *
-     * @return Collection<int, array{name: string, total: int, approved: int, pending: int, students: int, deleted: bool}>
+     * Cancel the student's own pending or approved booking before it starts.
+     * The record is kept with status "cancelled" and the time slot is released.
      */
-    private function facilityUsage(): Collection
+    public function cancel(Request $request, Booking $booking): RedirectResponse
     {
-        $studentsPerFacility = Booking::whereIn('status', ['pending', 'approved'])
-            ->groupBy('facility_id')
-            ->selectRaw('facility_id, count(distinct user_id) as students')
-            ->pluck('students', 'facility_id');
+        Gate::authorize('cancel', $booking);
 
-        return Facility::withTrashed()
-            ->withCount([
-                'bookings as approved_count' => fn ($query) => $query->where('status', 'approved'),
-                'bookings as pending_count' => fn ($query) => $query->where('status', 'pending'),
-            ])
-            ->get()
-            ->map(fn (Facility $facility) => [
-                'name' => $facility->name,
-                'total' => $facility->approved_count + $facility->pending_count,
-                'approved' => $facility->approved_count,
-                'pending' => $facility->pending_count,
-                'students' => (int) ($studentsPerFacility[$facility->id] ?? 0),
-                'deleted' => $facility->trashed(),
-            ])
-            // Deleted rooms only appear if they were actually used
-            ->reject(fn (array $row) => $row['deleted'] && $row['total'] === 0)
-            ->sortBy([['total', 'desc'], ['name', 'asc']])
-            ->values();
+        if (! $booking->isCancellable()) {
+            return redirect()->route('bookings.index')->withErrors([
+                'cancel' => match (true) {
+                    $booking->status === 'cancelled' => 'This booking has already been cancelled.',
+                    ! in_array($booking->status, Booking::ACTIVE_STATUSES, true) => 'Only pending or approved bookings can be cancelled.',
+                    default => 'This booking has already started, so it can no longer be cancelled.',
+                },
+            ]);
+        }
+
+        $validated = $request->validateWithBag('cancel', [
+            'reason' => ['required', 'string', Rule::in(Booking::CANCELLATION_REASONS)],
+            'details' => ['nullable', 'required_if:reason,Other', 'string', 'max:500'],
+        ], [
+            'reason.required' => 'Please choose a reason for cancelling.',
+            'details.required_if' => 'Please tell us the reason for cancelling.',
+        ]);
+
+        $details = trim($validated['details'] ?? '');
+        $reason = match (true) {
+            $validated['reason'] === 'Other' => $details,
+            $details !== '' => $validated['reason'].' – '.$details,
+            default => $validated['reason'],
+        };
+
+        $cancelled = Booking::whereKey($booking->id)
+            ->whereIn('status', Booking::ACTIVE_STATUSES)
+            ->update([
+                'status' => 'cancelled',
+                'cancelled_at' => now(),
+                'cancellation_reason' => $reason,
+                'updated_at' => now(),
+            ]);
+
+        if ($cancelled === 0) {
+            return redirect()->route('bookings.index')->withErrors([
+                'cancel' => 'This booking can no longer be cancelled.',
+            ]);
+        }
+
+        $booking->refresh()->load('facility', 'user');
+        $this->notifier->cancelled($booking);
+
+        return redirect()->route('bookings.index')
+            ->with('success', 'Your booking for '.($booking->facility?->name ?? 'the facility').' has been cancelled. The time slot is now free for others.');
     }
 
-    public function updateStatus(Request $request, Booking $booking)
+    public function adminIndex(): View
+    {
+        // Safety net in case the scheduler is not running: expire overdue requests first
+        $this->pendingBookings->expireOverdue();
+
+        $bookings = Booking::with('facility')->latest()->get();
+
+        // Pending requests first, nearest decision deadline first; then the rest, newest first
+        $bookings = $bookings->where('status', 'pending')
+            ->sortBy(fn (Booking $booking) => $booking->decisionDeadline()->getTimestamp())
+            ->concat($bookings->where('status', '!=', 'pending'))
+            ->values();
+
+        return view('admin.bookings', [
+            'bookings' => $bookings,
+        ]);
+    }
+
+    public function updateStatus(Request $request, Booking $booking): RedirectResponse
     {
         $validated = $request->validate([
             'status' => 'required|in:approved,rejected',
         ]);
 
+        // A request that reached its deadline expires now, even if the scheduler has not run yet
+        if ($booking->isReviewOverdue()) {
+            $this->pendingBookings->expire($booking->load('facility', 'user'));
+        }
+
         if ($booking->status !== 'pending') {
             return back()->withErrors([
-                'status' => 'This booking has already been processed and cannot be changed.',
+                'status' => match ($booking->status) {
+                    'expired' => 'This request expired at '.$booking->expired_at?->format('g:i A, d M Y').' because no decision was made in time. It can no longer be approved or rejected.',
+                    'cancelled' => 'The student cancelled this booking, so it can no longer be approved or rejected.',
+                    default => 'This booking has already been processed and cannot be changed.',
+                },
             ]);
         }
 
@@ -148,39 +209,21 @@ class BookingController extends Controller
             }
         }
 
-        $booking->update([
-            'status' => $validated['status'],
-        ]);
+        $decided = Booking::whereKey($booking->id)
+            ->where('status', 'pending')
+            ->update(['status' => $validated['status'], 'updated_at' => now()]);
 
-        $emailSent = $this->notifyStudent($booking);
+        if ($decided === 0) {
+            return back()->withErrors([
+                'status' => 'This booking was changed by someone else. Please check its status again.',
+            ]);
+        }
+
+        $emailSent = $this->notifier->decided($booking->refresh());
 
         return redirect()->route('admin.bookings')
             ->with('success', $emailSent
                 ? 'Booking status updated successfully. The student has been notified by email.'
                 : 'Booking status updated successfully, but the notification email could not be sent. Please check the mail settings.');
-    }
-
-    /**
-     * Email the student about the admin's decision.
-     *
-     * A mail problem (e.g. wrong Gmail app password) must not undo the decision,
-     * so failures are logged and reported back instead of thrown.
-     */
-    private function notifyStudent(Booking $booking): bool
-    {
-        try {
-            if ($booking->user) {
-                $booking->user->notify(new BookingStatusUpdated($booking));
-            } else {
-                Notification::route('mail', $booking->requester_email)
-                    ->notify(new BookingStatusUpdated($booking));
-            }
-        } catch (Throwable $exception) {
-            report($exception);
-
-            return false;
-        }
-
-        return true;
     }
 }

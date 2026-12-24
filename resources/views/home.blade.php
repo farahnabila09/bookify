@@ -616,7 +616,7 @@
 
     <!-- TOP NAVIGATION -->
 
-    @include('partials.nav', ['active' => 'explore'])
+    @include('partials.nav', ['active' => 'book'])
 
     @if (session('success'))
         <div style="background:#ecfdf3;color:#146c43;border-bottom:1px solid #c6f1d6;padding:14px 8%;font-weight:600;font-size:14px;">
@@ -632,8 +632,9 @@
                 <h2 id="bookingSubmittedTitle">Booking Submitted Successfully!</h2>
 
                 <p>
-                    Your booking request has been received and is now <strong>being reviewed</strong>.
-                    You will receive a decision in <strong>less than 24 hours</strong>, and we will email you once it is approved or rejected.
+                    Your booking request has been received, but it is <strong>not confirmed until an admin approves it</strong>.
+                    You will receive a decision in <strong>less than 24 hours</strong>@if (is_string(session('booking_submitted'))) – by <strong>{{ session('booking_submitted') }}</strong>@endif.
+                    If no decision is made by then, the request expires. We will email you either way.
                 </p>
 
                 <div class="booking-modal-actions">
@@ -682,7 +683,7 @@
 
         <p class="walkin-note">
             Looking for a lounge, library or surau? They need no booking:
-            see <a href="{{ route('facilities.walk-in') }}">Walk-in Spaces</a>.
+            find them under <a href="{{ route('facilities.walk-in') }}">Explore</a>.
         </p>
 
         <div class="filters" role="search">
@@ -825,6 +826,9 @@
 
     searchInput.addEventListener('input', filterFacilities);
     filterSelects.forEach(select => select.addEventListener('change', filterFacilities));
+
+    // After Back, the browser puts the previous search and dropdown choices back: apply them again
+    window.addEventListener('pageshow', filterFacilities);
 
 
     // PHOTO SLIDESHOW: photos change every second while the mouse is over a card

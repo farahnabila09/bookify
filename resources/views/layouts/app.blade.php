@@ -213,6 +213,8 @@
         .status.pending { background: #fff5d6; color: #8a6400; }
         .status.approved { background: #e6f6ed; color: #146c43; }
         .status.rejected { background: #fdecec; color: #b42318; }
+        .status.expired { background: #eceef2; color: #4a5568; }
+        .status.cancelled { background: #f1ecfa; color: #5b3d99; }
 
         @media (max-width: 767px) {
             .page-hero { padding: 32px 6% 64px; }

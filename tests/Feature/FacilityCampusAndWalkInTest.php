@@ -102,7 +102,7 @@ class FacilityCampusAndWalkInTest extends TestCase
 
         $this->actingAs($this->student)
             ->post(route('bookings.store', $lounge), [
-                'booking_date' => now()->addDay()->toDateString(),
+                'booking_date' => now()->addDays(3)->toDateString(),
                 'start_time' => '09:00',
                 'end_time' => '10:00',
                 'purpose' => 'Study group',

@@ -69,6 +69,7 @@
     html body .usage-card,
     html body .usage-toggle,
     html body .stat-card,
+    html body .stats-link,
     html body .booking,
     html body .detail,
     html body .container > .card,
@@ -80,6 +81,15 @@
         box-shadow: 0 10px 26px rgba(0, 0, 0, .28);
     }
 
+    html body .stats-link strong,
+    html body .stats-link > span:last-child { color: #e3ecfc; }
+    html body .rank-bar { background: #6d9be6; }
+    html body .rank-number { background: #26365a; color: #e3ecfc; }
+    html body .rank-row.top .rank-number { background: #6d9be6; color: #0e1a33; }
+    html body .rank-row:hover { background: #26365a; }
+    html body .rank-track { border-left-color: var(--line); }
+    html body .view-toggle button[aria-pressed="true"] { background: #3566b8; }
+
     html body .facility-card:hover,
     html body .detail:hover { border-color: #5b7fc0; }
 
@@ -89,7 +99,31 @@
     html body .description { color: #d3ddef; }
     html body .facility-art,
     html body .art { background: linear-gradient(135deg, #26406e 0%, #33355f 60%, #4a2c4f 100%); }
-    html body .status:not(.pending):not(.approved):not(.rejected) { background: #16213a; }
+    html body .status:not(.pending):not(.approved):not(.rejected):not(.expired):not(.cancelled) { background: #16213a; }
+    html body .status.expired { background: #2a3142; color: #c3cad8; }
+    html body .status.cancelled { background: #2e2547; color: #cbb8f5; }
+    html body .status-note { background: #1b2740; color: #b7c3d8; }
+    html body .status-note.pending { background: #3a2f12; color: #f3d58a; }
+    html body .status-note.approved { background: #14321f; color: #8fdcaa; }
+    html body .status-note.rejected { background: #3a1a1a; color: #f4a6a6; }
+    html body .status-note.expired { background: #2a3142; color: #c3cad8; }
+    html body .status-note.cancelled { background: #2e2547; color: #cbb8f5; }
+    html body .booking-rules { background: #1b2a47; border-color: #2c4170; color: #c9d8f2; }
+    html body .cancel-form button { background: transparent; border-color: #7a3434; color: #f4a6a6; }
+    html body .cancel-modal-icon { background: #3a1a1a; color: #f4a6a6; }
+    html body .cancel-summary { background: #16213a; border-color: #2c3b5c; }
+    html body .cancel-summary strong { color: #9cc0f5; }
+    html body .cancel-summary-status { background: #24365c; color: #c9d8f2; }
+    html body .cancel-reasons legend, html body .cancel-details-label { color: #e4eaf5; }
+    html body .reason-option { border-color: #2c3b5c; color: #dbe3f0; }
+    html body .reason-option:has(input:checked) { border-color: #e06b6b; background: #2e1a1f; }
+    html body .cancel-modal textarea { background: #16213a; border-color: #2c3b5c; color: #e4eaf5; }
+    html body .cancel-error { background: #3a1a1a; border-color: #7a3434; color: #f4a6a6; }
+    html body .cancel-confirm { background: #c94545; }
+    html body .cancel-modal .booking-modal-secondary { background: transparent; color: var(--primary); border-color: var(--line); }
+    html body .cancel-modal .booking-modal-secondary:hover { background: #26365a; }
+    html body .deadline.warning { background: #3a2f12; color: #f3d58a; }
+    html body .deadline.urgent, html body .deadline.overdue { background: #3a1a1a; color: #f4a6a6; }
 
     /* Form fields */
     html body input:not([type="radio"]):not([type="checkbox"]):not([type="file"]),

@@ -370,14 +370,14 @@
 
     <!-- NAVIGATION -->
 
-    @include('partials.nav', ['active' => 'explore'])
+    @include('partials.nav', ['active' => $facility->isWalkIn() ? 'walk-in' : 'book'])
 
     <main class="page">
 
         <!-- BACK BUTTON -->
 
-        <a class="back" href="{{ route('home') }}">
-            ← Back to Explore
+        <a class="back" href="{{ $facility->isWalkIn() ? route('facilities.walk-in') : route('home') }}">
+            {{ $facility->isWalkIn() ? '← Back to Explore' : '← Back to facilities' }}
         </a>
 
         <div class="facility-layout">
