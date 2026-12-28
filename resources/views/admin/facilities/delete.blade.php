@@ -58,7 +58,7 @@
         @if ($errors->any())
             <div class="alert error">
                 @foreach ($errors->all() as $error)
-                    <p>⚠ {{ $error }}</p>
+                    <p><x-icon name="alert" /> {{ $error }}</p>
                 @endforeach
             </div>
         @endif
@@ -85,9 +85,9 @@
                         <div>
                             <div class="who">{{ $booking->requester_name }}</div>
                             <div class="when">
-                                📅 {{ $booking->booking_date->format('D, d M Y') }}<br>
-                                🕒 {{ substr($booking->start_time, 0, 5) }} – {{ substr($booking->end_time, 0, 5) }}<br>
-                                📝 {{ $booking->purpose }}<br>
+                                <x-icon name="calendar" /> {{ $booking->booking_date->format('D, d M Y') }}<br>
+                                <x-icon name="clock" /> {{ substr($booking->start_time, 0, 5) }} – {{ substr($booking->end_time, 0, 5) }}<br>
+                                <x-icon name="note" /> {{ $booking->purpose }}<br>
                                 <span class="status {{ $booking->status }}">{{ $booking->status }}</span>
                             </div>
                         </div>
@@ -130,4 +130,5 @@
             </div>
         </form>
     </main>
+@include('partials.admin-glass')
 @endsection

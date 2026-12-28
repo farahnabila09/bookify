@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -64,6 +64,89 @@
             padding: 0 8% 60px;
             margin-top: -40px;
         }
+
+        /* Page header with the UPSI photo under a blue layer (My Bookings, My Profile) */
+        .page-hero.photo-hero {
+            position: relative;
+            isolation: isolate;
+            overflow: hidden;
+            padding: 48px 8% 118px;
+            text-align: center;
+            background: #0c2750;
+        }
+
+        .photo-hero-image {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            object-position: center 60%;
+        }
+
+        .photo-hero::before {
+            content: '';
+            position: absolute;
+            z-index: 1;
+            inset: 0;
+            background: linear-gradient(180deg, rgba(12, 39, 80, .55) 0%, rgba(12, 39, 80, .78) 55%, rgba(12, 39, 80, .95) 100%);
+        }
+
+        .photo-hero::after {
+            content: '';
+            position: absolute;
+            z-index: 1;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            height: 5px;
+            background: linear-gradient(90deg, #d9a42e, #f7d982, #e2b13c);
+        }
+
+        .photo-hero-content {
+            position: relative;
+            z-index: 2;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .page-hero.photo-hero .label {
+            background: transparent;
+            border: 1.5px solid rgba(255, 255, 255, .7);
+            font-weight: 700;
+            letter-spacing: .6px;
+            margin-bottom: 18px;
+        }
+
+        .page-hero.photo-hero h1 {
+            font-size: 46px;
+            line-height: 1.15;
+            margin-bottom: 12px;
+            text-shadow: 0 2px 12px rgba(0, 0, 0, .3);
+            /* Thin black outline outside the letters, so white and gold stay full */
+            -webkit-text-stroke: 2px #000;
+            paint-order: stroke fill;
+        }
+
+        .photo-hero h1 span { color: var(--yellow); }
+
+        .page-hero.photo-hero p {
+            max-width: 520px;
+            color: #e6edf8;
+            font-size: 15px;
+            text-shadow: 0 1px 8px rgba(0, 0, 0, .3);
+            -webkit-text-stroke: 2px #000;
+            paint-order: stroke fill;
+        }
+
+        .page-hero.photo-hero .label {
+            -webkit-text-stroke: 2px #000;
+            paint-order: stroke fill;
+        }
+
+        .photo-hero + .page { margin-top: -70px; position: relative; }
+
 
         .card {
             background: var(--white);
@@ -220,11 +303,15 @@
             .page-hero { padding: 32px 6% 64px; }
             .page-hero h1 { font-size: 30px; }
             .page { padding: 0 5% 40px; }
+            .page-hero.photo-hero { padding: 36px 6% 100px; }
+            .page-hero.photo-hero h1 { font-size: 32px; }
+            .page-hero.photo-hero p { font-size: 14px; }
             .card { padding: 22px 18px; }
         }
 
         @yield('styles')
     </style>
+    @include('partials.popup-theme')
 </head>
 <body>
 

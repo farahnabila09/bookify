@@ -138,7 +138,7 @@
             height: 8px;
             border-radius: 50%;
             background: var(--yellow);
-            animation: pulse 2s infinite;
+            animation: pulse 3.5s infinite;
         }
 
         .brand h2 {
@@ -200,6 +200,23 @@
         }
 
 
+        .panel-top a {
+            display: inline-block;
+            color: var(--primary);
+            font-weight: 600;
+            font-size: 14px;
+            text-decoration: underline;
+            text-decoration-thickness: 2px;
+            text-underline-offset: 5px;
+            background: rgba(255, 255, 255, .7);
+            backdrop-filter: blur(8px);
+            padding: 8px 14px;
+            border-radius: 999px;
+            border: 1px solid rgba(255, 255, 255, .9);
+        }
+
+        .panel-top a:hover { background: #fff; }
+
         .form-wrap {
             flex: 1;
             display: flex;
@@ -255,6 +272,7 @@
 
         .alert.error { background: #fff0f0; color: #b42318; border: 1px solid #fcd4d4; }
         .alert.success { background: #ecfdf3; color: #146c43; border: 1px solid #c6f1d6; }
+        .alert.info { background: #eef4ff; color: #173f78; border: 1px solid #cfdcf5; }
 
         .field { margin-bottom: 18px; }
 
@@ -269,6 +287,9 @@
 
         .link { color: var(--primary); font-weight: 600; font-size: 14px; text-decoration: none; }
         .link:hover { text-decoration: underline; }
+
+        /* "← Back" links: always underlined */
+        .link.back-link { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 5px; }
 
         .input { position: relative; display: flex; align-items: center; }
 
@@ -410,7 +431,103 @@
             .form-wrap { padding: 28px 0; align-items: flex-start; }
             .card { padding: 28px 22px; }
         }
+        /*
+         * Clear glass form box with a slowly spinning, glowing dark blue outline.
+         * The light side of the background is thinner so the campus photo shows through the glass.
+         */
+        @property --auth-neon-angle { syntax: '<angle>'; initial-value: 0deg; inherits: false; }
+        @keyframes authNeonSpin { to { --auth-neon-angle: 360deg; } }
+        @keyframes authNeonGlow { from { opacity: .65; } to { opacity: 1; } }
+
+        .bg-shade.bg-shade {
+            background:
+                linear-gradient(90deg,
+                    rgba(12, 39, 80, .90) 0%,
+                    rgba(12, 39, 80, .70) 30%,
+                    rgba(23, 63, 120, .40) 46%,
+                    rgba(245, 248, 253, .40) 58%,
+                    rgba(245, 248, 253, .55) 70%,
+                    rgba(245, 248, 253, .62) 100%),
+                linear-gradient(180deg, rgba(12, 39, 80, .25) 0%, transparent 30%, transparent 65%, rgba(12, 39, 80, .35) 100%);
+        }
+
+        .form-wrap .card {
+            position: relative;
+            background: rgba(255, 255, 255, .5);
+            border-color: rgba(255, 255, 255, .75);
+            -webkit-backdrop-filter: blur(22px) saturate(1.4);
+            backdrop-filter: blur(22px) saturate(1.4);
+            box-shadow: 0 20px 50px rgba(12, 39, 80, .18), inset 0 1px 0 rgba(255, 255, 255, .8);
+        }
+
+        .form-wrap .card::before,
+        .form-wrap .card::after {
+            content: "";
+            position: absolute;
+            inset: -2px;
+            border-radius: inherit;
+            pointer-events: none;
+        }
+
+        .form-wrap .card::after {
+            padding: 4px;
+            background: conic-gradient(from var(--auth-neon-angle), rgba(23, 63, 120, .22) 0deg, rgba(23, 63, 120, .22) 160deg, #0c2750 215deg, #173f78 260deg, #2f5fb0 300deg, #6f9cf0 330deg, #c9dcff 348deg, rgba(23, 63, 120, .22) 360deg);
+            -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+            -webkit-mask-composite: xor;
+            mask-composite: exclude;
+            animation: authNeonSpin 12s linear infinite;
+        }
+
+        .form-wrap .card::before {
+            box-shadow: 0 0 0 1px rgba(23, 63, 120, .75), 0 0 20px 5px rgba(23, 63, 120, .7), 0 0 52px 14px rgba(29, 74, 140, .42);
+            animation: authNeonGlow 5s ease-in-out infinite alternate;
+        }
+
+        .form-wrap .card .input input {
+            background: rgba(255, 255, 255, .55);
+            border-color: rgba(255, 255, 255, .9);
+            -webkit-backdrop-filter: blur(16px);
+            backdrop-filter: blur(16px);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, .9), 0 4px 14px rgba(12, 39, 80, .08);
+        }
+
+        .form-wrap .card .input input:focus {
+            border-color: #1d4a8c;
+            box-shadow: 0 0 0 4px rgba(29, 74, 140, .16);
+        }
+
+        .form-wrap .card .input input[readonly] { background: rgba(255, 255, 255, .32); }
+        .form-wrap .card .input input.invalid { border-color: #e5484d; }
+
+        /* Create account and Log in: a smaller, more compact box */
+        .form-wrap .card:is(:has(#name), :has(input[name="remember"])) { max-width: 400px; padding: 26px 28px; }
+        .form-wrap .card:is(:has(#name), :has(input[name="remember"])) .eyebrow { margin-bottom: 12px; padding: 5px 11px; font-size: 11px; }
+        .form-wrap .card:is(:has(#name), :has(input[name="remember"])) h1 { font-size: 27px; margin-bottom: 4px; }
+        .form-wrap .card:is(:has(#name), :has(input[name="remember"])) .subtitle { font-size: 14px; line-height: 1.5; margin-bottom: 18px; }
+        .form-wrap .card:is(:has(#name), :has(input[name="remember"])) .field { margin-bottom: 12px; }
+        .form-wrap .card:is(:has(#name), :has(input[name="remember"])) .field-head { margin-bottom: 6px; }
+        .form-wrap .card:is(:has(#name), :has(input[name="remember"])) label { font-size: 13px; }
+        .form-wrap .card:is(:has(#name), :has(input[name="remember"])) .input input { padding-top: 10px; padding-bottom: 10px; font-size: 14px; }
+        .form-wrap .card:is(:has(#name), :has(input[name="remember"])) .btn { padding: 12px; font-size: 15px; margin-top: 4px; }
+        .form-wrap .card:has(input[name="remember"]) .row { margin: 0 0 14px; }
+        .form-wrap .card:is(:has(#name), :has(input[name="remember"])) .help { font-size: 12.5px; margin-top: 16px; }
+        .form-wrap .card:is(:has(#name), :has(input[name="remember"])) .help .link { font-size: 12.5px; }
+
+
+        @media (max-width: 900px) {
+            .bg-shade.bg-shade {
+                background: linear-gradient(180deg,
+                    rgba(12, 39, 80, .70) 0%,
+                    rgba(12, 39, 80, .55) 140px,
+                    rgba(245, 248, 253, .45) 260px,
+                    rgba(245, 248, 253, .6) 100%);
+            }
+
+            .bg-photo { height: auto; inset: 0; }
+        }
     </style>
+    @include('partials.popup-theme')
+
 </head>
 <body>
 
@@ -420,27 +537,27 @@
     <div class="accent"></div>
 
     <aside class="brand">
-        <a href="{{ route('login') }}" class="logo anim">
+        <a href="{{ route('home') }}" class="logo anim">
             <img src="{{ asset('images/upsi-crest.png') }}" alt="UPSI logo" class="logo-crest">
             <span style="color: #fff;">BOOK<span>IFY</span></span>
         </a>
 
         <div>
             <span class="badge-campus anim d1"><span class="dot"></span> Universiti Pendidikan Sultan Idris</span>
-            <h2 class="anim d2">Book UPSI facilities <em>in minutes</em>, not days.</h2>
-            <p class="lead hide-mobile anim d3">Seminar rooms, lecture halls and sports courts, all in one place. Check availability, request a slot and track approval online.</p>
+            <h2 class="anim d2">Simplifying <em>Facility Booking</em> at UPSI.</h2>
+            <p class="lead hide-mobile anim d3">Your central platform to discover university facilities, check availability and manage bookings seamlessly.</p>
 
             <ul class="features hide-mobile">
                 <li class="anim d4">
-                    <div class="icon">🏛️</div>
+                    <div class="icon"><x-icon name="university" /></div>
                     <div><strong>Explore facilities</strong><small>Capacity, location and availability at a glance.</small></div>
                 </li>
                 <li class="anim d5">
-                    <div class="icon">📅</div>
+                    <div class="icon"><x-icon name="calendar" /></div>
                     <div><strong>No double bookings</strong><small>Time slots are checked automatically.</small></div>
                 </li>
                 <li class="anim d6">
-                    <div class="icon">✅</div>
+                    <div class="icon"><x-icon name="check-circle" /></div>
                     <div><strong>Track your status</strong><small>See when your request is approved or rejected.</small></div>
                 </li>
             </ul>
@@ -450,6 +567,10 @@
     </aside>
 
     <main class="panel">
+        <div class="panel-top">
+            <a href="{{ route('home') }}" aria-label="Back to facilities">← Back</a>
+        </div>
+
         <div class="form-wrap">
             <section class="card">
                 @yield('content')

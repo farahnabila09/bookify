@@ -75,11 +75,35 @@ class AdminUsersAndChartTest extends TestCase
             ->assertForbidden();
     }
 
-    public function test_admin_navigation_has_facilities_and_users(): void
+    public function test_admin_navigation_has_facilities_and_one_statistics_and_users_link(): void
     {
         $this->actingAs(User::factory()->admin()->create())
             ->get(route('admin.bookings'))
             ->assertSee(route('admin.facilities.index'))
-            ->assertSee(route('admin.users.index'));
+            ->assertSee('href="'.route('admin.statistics').'">Statistics &amp; Users</a>', false)
+            ->assertDontSee('>Users</a>', false);
+    }
+
+    public function test_statistics_and_users_share_one_page_with_two_tabs(): void
+    {
+        $admin = User::factory()->admin()->create();
+        User::factory()->create(['email' => 'aina@siswa.upsi.edu.my']);
+
+        $this->actingAs($admin)
+            ->get(route('admin.statistics'))
+            ->assertOk()
+            ->assertSee('role="tablist"', false)
+            ->assertSee('href="'.route('admin.users.index').'"', false)
+            ->assertSee('aria-selected="true"', false)
+            ->assertSee('id="panel-statistics" aria-labelledby="tab-statistics" >', false)
+            ->assertSee('id="panel-users" aria-labelledby="tab-users"  hidden', false)
+            ->assertSee('aina@siswa.upsi.edu.my');
+
+        $this->actingAs($admin)
+            ->get(route('admin.users.index'))
+            ->assertOk()
+            ->assertSee('id="panel-statistics" aria-labelledby="tab-statistics"  hidden', false)
+            ->assertSee('id="panel-users" aria-labelledby="tab-users" >', false)
+            ->assertSee('Ranking by number of bookings');
     }
 }

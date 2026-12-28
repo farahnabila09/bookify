@@ -8,6 +8,7 @@ use App\Services\BookingNotifier;
 use App\Services\PendingBookingProcessor;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
@@ -37,6 +38,20 @@ class BookingController extends Controller
         return view('bookings.index', compact('bookings'));
     }
 
+    /**
+     * The printable proof slip of one of the student's approved bookings.
+     */
+    public function proof(Booking $booking): View
+    {
+        Gate::authorize('viewProof', $booking);
+
+        abort_unless($booking->hasProofSlip(), 404);
+
+        $booking->load('facility');
+
+        return view('bookings.proof', compact('booking'));
+    }
+
     public function create(Facility $facility): View
     {
         // Walk-in spaces (lounge, library…) are used without booking
@@ -59,7 +74,16 @@ class BookingController extends Controller
         if (! $facility->is_available) {
             return back()
                 ->withErrors([
-                    'facility' => 'This facility is currently unavailable.',
+                    'facility' => __('This facility is currently unavailable.'),
+                ])
+                ->withInput();
+        }
+
+        // Weekly closed days and holidays set by the admin cannot be booked
+        if ($reason = $facility->closureReasonOn($validated['booking_date'])) {
+            return back()
+                ->withErrors([
+                    'booking_date' => __('This facility is closed on this date (:reason). Please choose another date.', ['reason' => $reason]),
                 ])
                 ->withInput();
         }
@@ -70,7 +94,21 @@ class BookingController extends Controller
         if ($startsAt->lt(now()->addHours(Booking::MIN_NOTICE_HOURS))) {
             return back()
                 ->withErrors([
-                    'start_time' => 'Bookings must be made at least '.Booking::MIN_NOTICE_HOURS.' hours before the start time.',
+                    'start_time' => __('Bookings must be made at least :hours hours before the start time.', ['hours' => Booking::MIN_NOTICE_HOURS]),
+                ])
+                ->withInput();
+        }
+
+        // One booking per student at a time, across all facilities
+        $clash = $request->user()->bookingOverlapping($validated['booking_date'], $validated['start_time'], $validated['end_time']);
+
+        if ($clash) {
+            $clashDetails = $this->clashDetails($request, $clash, $facility, $validated);
+
+            return back()
+                ->with('booking_clash', $clashDetails)
+                ->withErrors([
+                    'booking_clash' => __('You already have a booking at this time: :facility, :date, :time. You can only have one booking at a time.', Arr::only($clashDetails, ['facility', 'date', 'time'])),
                 ])
                 ->withInput();
         }
@@ -78,7 +116,7 @@ class BookingController extends Controller
         if (! $facility->isFreeAt($validated['booking_date'], $validated['start_time'], $validated['end_time'])) {
             return back()
                 ->withErrors([
-                    'start_time' => 'This facility already has a booking during the selected time. Please choose another time.',
+                    'start_time' => __('This facility already has a booking during the selected time. Please choose another time.'),
                 ])
                 ->withInput();
         }
@@ -96,7 +134,71 @@ class BookingController extends Controller
         // Shown as a pop-up on the homepage
         return redirect()
             ->route('home')
-            ->with('booking_submitted', $booking->decisionDeadline()->format('D, d M Y, g:i A'));
+            ->with('booking_submitted', $booking->decisionDeadline()->translatedFormat('D, d M Y, g:i A'));
+    }
+
+    /**
+     * What the "Time clash" pop-up on the booking form shows: both bookings on a
+     * small timeline (positions in % of its width), the overlap and the next free time.
+     *
+     * @param  array{booking_date: string, start_time: string, end_time: string}  $validated
+     * @return array{facility: string, date: string, time: string, status: string, new_facility: string, new_time: string, existing: array{left: float, width: float}, requested: array{left: float, width: float}, overlap: array{left: float, width: float}, ticks: list<array{label: string, left: float}>, free_from: string}
+     */
+    private function clashDetails(Request $request, Booking $clash, Facility $facility, array $validated): array
+    {
+        $day = $validated['booking_date'];
+        $existingStart = Carbon::parse($day.' '.$clash->start_time);
+        $existingEnd = Carbon::parse($day.' '.$clash->end_time);
+        $requestedStart = Carbon::parse($day.' '.$validated['start_time']);
+        $requestedEnd = Carbon::parse($day.' '.$validated['end_time']);
+
+        // One spare hour on each side, on whole hours
+        $windowStart = $existingStart->min($requestedStart)->copy()->startOfHour()->subHour();
+        $windowEnd = $existingEnd->max($requestedEnd)->copy()->subSecond()->startOfHour()->addHours(2);
+        $windowMinutes = max(60, $windowStart->diffInMinutes($windowEnd));
+
+        $position = fn (Carbon $from, Carbon $to): array => [
+            'left' => round($windowStart->diffInMinutes($from) / $windowMinutes * 100, 2),
+            'width' => round($from->diffInMinutes($to) / $windowMinutes * 100, 2),
+        ];
+
+        $tickEvery = (int) ceil($windowMinutes / 60 / 4);
+        $ticks = [];
+
+        for ($tick = $windowStart->copy(); $tick->lte($windowEnd); $tick->addHours($tickEvery)) {
+            $ticks[] = [
+                'label' => $tick->format('g A'),
+                'left' => round($windowStart->diffInMinutes($tick) / $windowMinutes * 100, 2),
+            ];
+        }
+
+        // Earliest time after the clash when the student has no other booking of the same length
+        $length = $requestedStart->diffInMinutes($requestedEnd);
+        $freeFrom = $existingEnd->copy();
+
+        for ($attempt = 0; $attempt < 10; $attempt++) {
+            $next = $request->user()->bookingOverlapping($day, $freeFrom->format('H:i'), $freeFrom->copy()->addMinutes($length)->format('H:i'));
+
+            if (! $next) {
+                break;
+            }
+
+            $freeFrom = Carbon::parse($day.' '.$next->end_time);
+        }
+
+        return [
+            'facility' => $clash->facility?->name ?? __('Facility'),
+            'date' => $clash->booking_date->translatedFormat('D, d M Y'),
+            'time' => $existingStart->format('g:i A').' – '.$existingEnd->format('g:i A'),
+            'status' => __(ucfirst($clash->status)),
+            'new_facility' => $facility->name,
+            'new_time' => $requestedStart->format('g:i A').' – '.$requestedEnd->format('g:i A'),
+            'existing' => $position($existingStart, $existingEnd),
+            'requested' => $position($requestedStart, $requestedEnd),
+            'overlap' => $position($existingStart->max($requestedStart), $existingEnd->min($requestedEnd)),
+            'ticks' => $ticks,
+            'free_from' => $freeFrom->format('g:i A'),
+        ];
     }
 
     /**
@@ -110,9 +212,9 @@ class BookingController extends Controller
         if (! $booking->isCancellable()) {
             return redirect()->route('bookings.index')->withErrors([
                 'cancel' => match (true) {
-                    $booking->status === 'cancelled' => 'This booking has already been cancelled.',
-                    ! in_array($booking->status, Booking::ACTIVE_STATUSES, true) => 'Only pending or approved bookings can be cancelled.',
-                    default => 'This booking has already started, so it can no longer be cancelled.',
+                    $booking->status === 'cancelled' => __('This booking has already been cancelled.'),
+                    ! in_array($booking->status, Booking::ACTIVE_STATUSES, true) => __('Only pending or approved bookings can be cancelled.'),
+                    default => __('This booking has already started, so it can no longer be cancelled.'),
                 },
             ]);
         }
@@ -121,8 +223,8 @@ class BookingController extends Controller
             'reason' => ['required', 'string', Rule::in(Booking::CANCELLATION_REASONS)],
             'details' => ['nullable', 'required_if:reason,Other', 'string', 'max:500'],
         ], [
-            'reason.required' => 'Please choose a reason for cancelling.',
-            'details.required_if' => 'Please tell us the reason for cancelling.',
+            'reason.required' => __('Please choose a reason for cancelling.'),
+            'details.required_if' => __('Please tell us the reason for cancelling.'),
         ]);
 
         $details = trim($validated['details'] ?? '');
@@ -143,7 +245,7 @@ class BookingController extends Controller
 
         if ($cancelled === 0) {
             return redirect()->route('bookings.index')->withErrors([
-                'cancel' => 'This booking can no longer be cancelled.',
+                'cancel' => __('This booking can no longer be cancelled.'),
             ]);
         }
 
@@ -151,7 +253,7 @@ class BookingController extends Controller
         $this->notifier->cancelled($booking);
 
         return redirect()->route('bookings.index')
-            ->with('success', 'Your booking for '.($booking->facility?->name ?? 'the facility').' has been cancelled. The time slot is now free for others.');
+            ->with('success', __('Your booking for :facility has been cancelled. The time slot is now free for others.', ['facility' => $booking->facility?->name ?? __('the facility')]));
     }
 
     public function adminIndex(): View
@@ -176,6 +278,15 @@ class BookingController extends Controller
     {
         $validated = $request->validate([
             'status' => 'required|in:approved,rejected',
+            'rejection_reason' => ['required_if:status,rejected', 'nullable', 'string', Rule::in(Booking::REJECTION_REASONS)],
+            'rejection_note' => ['required_if:rejection_reason,Other', 'nullable', 'string', 'max:500'],
+            'key_collection' => ['nullable', 'string', 'max:500'],
+        ], [
+            'rejection_reason.required_if' => 'Please choose why this booking is rejected.',
+            'rejection_reason.in' => 'Please choose one of the listed reasons.',
+            'rejection_note.required_if' => 'Please write a note to the student when the reason is "Other".',
+            'rejection_note.max' => 'The note to the student may not be longer than 500 characters.',
+            'key_collection.max' => 'Where to collect the key may not be longer than 500 characters.',
         ]);
 
         // A request that reached its deadline expires now, even if the scheduler has not run yet
@@ -211,7 +322,13 @@ class BookingController extends Controller
 
         $decided = Booking::whereKey($booking->id)
             ->where('status', 'pending')
-            ->update(['status' => $validated['status'], 'updated_at' => now()]);
+            ->update([
+                'status' => $validated['status'],
+                'rejection_reason' => $validated['status'] === 'rejected' ? $validated['rejection_reason'] : null,
+                'rejection_note' => $validated['status'] === 'rejected' ? (trim((string) ($validated['rejection_note'] ?? '')) ?: null) : null,
+                'key_collection' => $validated['status'] === 'approved' ? (trim((string) ($validated['key_collection'] ?? '')) ?: null) : null,
+                'updated_at' => now(),
+            ]);
 
         if ($decided === 0) {
             return back()->withErrors([

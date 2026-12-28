@@ -220,7 +220,7 @@ class BookingDeadlineTest extends TestCase
         foreach ([$expired, $cancelled] as $booking) {
             foreach (['approved', 'rejected'] as $decision) {
                 $this->actingAs($this->admin)
-                    ->patch(route('admin.bookings.update', $booking), ['status' => $decision])
+                    ->patch(route('admin.bookings.update', $booking), ['status' => $decision, 'rejection_reason' => 'Under maintenance'])
                     ->assertSessionHasErrors('status');
 
                 $this->assertStringContainsString('can no longer be approved or rejected', session('errors')->first('status'));

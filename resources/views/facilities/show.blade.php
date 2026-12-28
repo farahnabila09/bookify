@@ -1,6 +1,6 @@
 
 <!DOCTYPE html>
-<html lang="en">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -9,7 +9,7 @@
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=Source+Serif+4:wght@600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=Poppins:wght@600;700&family=Source+Serif+4:wght@600;700;800&display=swap" rel="stylesheet">
 
     <style>
         :root {
@@ -56,7 +56,9 @@
         .back {
             display: inline-block;
             color: var(--primary);
-            text-decoration: none;
+            text-decoration: underline;
+            text-decoration-thickness: 2px;
+            text-underline-offset: 5px;
             font-weight: 700;
             font-size: 14px;
             margin-bottom: 25px;
@@ -102,6 +104,18 @@
             padding: 12px 16px;
             font-size: 14px;
             margin-bottom: 14px;
+        }
+
+        .guest-note {
+            margin-top: 12px;
+            color: #5f6d85;
+            font-size: 14px;
+            line-height: 1.5;
+        }
+
+        .guest-note a {
+            color: var(--primary);
+            font-weight: 600;
         }
 
         .thumbs {
@@ -151,6 +165,7 @@
             display: inline-block;
             background: #edf2fa;
             color: var(--primary);
+            border: 1.5px solid #0c2750;
             border-radius: 6px;
             padding: 7px 12px;
             font-size: 12px;
@@ -159,7 +174,9 @@
         }
 
         h1 {
-            font-family: 'Source Serif 4', serif;
+            font-family: 'Poppins', sans-serif;
+            font-weight: 700;
+            letter-spacing: -.01em;
             font-size: clamp(30px, 4vw, 40px);
             line-height: 1.2;
             color: var(--primary-dark);
@@ -228,6 +245,24 @@
             display: block;
             margin-bottom: 4px;
         }
+
+        /* CLOSED DAYS & HOLIDAYS */
+
+        .closed-days {
+            background: #fff2f2;
+            border: 1px solid #f3c2c2;
+            color: #6b1d1d;
+            border-radius: 10px;
+            padding: 16px 18px;
+            font-size: 14px;
+            line-height: 1.6;
+            margin-bottom: 22px;
+        }
+
+        .closed-days strong { display: block; color: #9f1f1f; margin-bottom: 4px; }
+        .closed-days .closed-days-sub { font-size: 13px; font-weight: 600; margin-top: 8px; }
+        .closed-days ul { margin: 4px 0 0; padding-left: 18px; font-size: 13px; }
+        .closed-days .closed-today { color: #9f1f1f; font-weight: 700; }
 
         /* WALK-IN (NO BOOKING) */
 
@@ -314,6 +349,110 @@
             margin-top: 60px;
         }
 
+        /*
+         * NAVY LINE: a moving glowing dark blue line around the
+         * information boxes, the big photo and the chosen small photo.
+         * The line is its own layer, so dark mode keeps it too.
+         */
+        @property --neon-angle {
+            syntax: '<angle>';
+            initial-value: 0deg;
+            inherits: false;
+        }
+
+        @keyframes neonSpin {
+            to { --neon-angle: 360deg; }
+        }
+
+        .detail,
+        .art,
+        .thumb {
+            position: relative;
+        }
+
+        .detail::before,
+        .art.has-photo::before,
+        .thumb.active::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            z-index: 1;
+            padding: 2px;
+            border-radius: inherit;
+            background: conic-gradient(from var(--neon-angle), rgba(23, 63, 120, .6) 0deg, rgba(23, 63, 120, .6) 190deg, #0c2750 245deg, #1d4a8c 290deg, #3d6fc0 330deg, rgba(23, 63, 120, .6) 360deg);
+            -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+            -webkit-mask-composite: xor;
+            mask-composite: exclude;
+            pointer-events: none;
+            animation: neonSpin 9s linear infinite;
+        }
+
+        .art.has-photo::before {
+            padding: 3px;
+        }
+
+        /* Cover the box's own 1px border (dark mode gives it a colour) */
+        .detail::before,
+        .detail::after {
+            inset: -1px;
+        }
+
+        .detail {
+            border-color: transparent;
+            transition: transform .25s;
+        }
+
+        /* The glow sits on its own layer so dark mode's shadow does not remove it */
+        .detail::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            border-radius: inherit;
+            box-shadow: 0 0 14px rgba(12, 39, 80, .4), 0 0 32px rgba(23, 63, 120, .2);
+            pointer-events: none;
+            transition: box-shadow .25s;
+        }
+
+        .detail:hover {
+            transform: translateY(-3px);
+        }
+
+        .detail:hover::after {
+            box-shadow: 0 0 20px rgba(12, 39, 80, .65), 0 0 46px rgba(23, 63, 120, .35);
+        }
+
+        .art.has-photo {
+            box-shadow: 0 0 18px rgba(12, 39, 80, .45), 0 0 42px rgba(23, 63, 120, .24);
+            transition: box-shadow .25s;
+        }
+
+        .art.has-photo:hover {
+            box-shadow: 0 0 24px rgba(12, 39, 80, .7), 0 0 60px rgba(23, 63, 120, .38);
+        }
+
+        .thumb.active {
+            border-color: transparent;
+            box-shadow: 0 0 12px rgba(12, 39, 80, .5), 0 0 24px rgba(23, 63, 120, .25);
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .detail::before,
+            .art.has-photo::before,
+            .thumb.active::before {
+                animation: none;
+            }
+
+            .detail,
+            .detail::after,
+            .art.has-photo {
+                transition: none;
+            }
+
+            .detail:hover {
+                transform: none;
+            }
+        }
+
         /* RESPONSIVE */
 
         @media (max-width: 800px) {
@@ -363,6 +502,77 @@
                 font-size: 14px;
             }
         }
+
+        /*
+         * Clear glass detail boxes (same look as the Book a Facility list),
+         * with the campus photo behind this page a little deeper so the glass
+         * shows. "html body" plus a parent wins over the dark-mode colours.
+         */
+        html body {
+            --glass-bg: rgba(255, 255, 255, .38);
+            --glass-border: rgba(255, 255, 255, .75);
+            --glass-shine: rgba(255, 255, 255, .8);
+            --glass-text: #33405e;
+        }
+
+        html body .site-bg.site-bg::after {
+            background: linear-gradient(180deg, rgba(245, 248, 253, .35) 0%, rgba(245, 248, 253, .55) 45%, rgba(245, 248, 253, .72) 100%);
+        }
+
+        @auth
+            @if (auth()->user()->prefersDarkMode())
+                html body {
+                    --glass-bg: linear-gradient(135deg, rgba(255, 255, 255, .16) 0%, rgba(255, 255, 255, .06) 100%);
+                    --glass-border: rgba(255, 255, 255, .34);
+                    --glass-shine: rgba(255, 255, 255, .28);
+                    --glass-text: #d3ddf0;
+                }
+
+                /* Navy-to-gold veil thin enough for the campus photo to show through the glass (same as Book a Facility) */
+                html body .site-bg.site-bg.site-bg.site-bg::after {
+                    background: linear-gradient(110deg, rgba(10, 23, 54, .84) 0%, rgba(19, 35, 74, .80) 40%, rgba(52, 58, 82, .74) 72%, rgba(138, 106, 48, .74) 100%);
+                }
+
+                /* Photo placeholder, admin note and booking notice as clear glass too */
+                html body main .art:not(.has-photo),
+                html body main .admin-note,
+                html body main .notice {
+                    background: linear-gradient(135deg, rgba(255, 255, 255, .14) 0%, rgba(255, 255, 255, .05) 100%) !important;
+                    border-color: rgba(255, 255, 255, .3) !important;
+                    -webkit-backdrop-filter: blur(22px) saturate(1.4);
+                    backdrop-filter: blur(22px) saturate(1.4);
+                    box-shadow: 0 10px 30px rgba(12, 39, 80, .16), inset 0 1px 0 rgba(255, 255, 255, .22);
+                }
+
+                html body main .notice { border-left-color: var(--gold) !important; }
+
+                /* Dark blue line a little brighter so it still shows on the dark page */
+                html body main .detail::before,
+                html body main .art.has-photo::before,
+                html body main .thumb.active::before {
+                    background: conic-gradient(from var(--neon-angle), rgba(47, 95, 176, .6) 0deg, rgba(47, 95, 176, .6) 190deg, #1d4a8c 245deg, #3d6fc0 290deg, #7fa6e8 330deg, rgba(47, 95, 176, .6) 360deg);
+                }
+
+                html body main .detail::after { box-shadow: 0 0 14px rgba(47, 95, 176, .55), 0 0 32px rgba(29, 74, 140, .35); }
+                html body main .detail:hover::after { box-shadow: 0 0 20px rgba(61, 111, 192, .75), 0 0 46px rgba(29, 74, 140, .45); }
+            @endif
+        @endauth
+
+        html body .details .detail {
+            background: var(--glass-bg);
+            border-color: var(--glass-border);
+            -webkit-backdrop-filter: blur(22px) saturate(1.4);
+            backdrop-filter: blur(22px) saturate(1.4);
+            box-shadow: 0 10px 30px rgba(12, 39, 80, .16), inset 0 1px 0 var(--glass-shine);
+        }
+
+        html body .details .detail small { color: var(--glass-text); }
+
+        @auth
+            @if (auth()->user()->prefersDarkMode())
+                html body .details .detail small { color: var(--gold); }
+            @endif
+        @endauth
     </style>
 </head>
 
@@ -376,9 +586,9 @@
 
         <!-- BACK BUTTON -->
 
-        <a class="back" href="{{ $facility->isWalkIn() ? route('facilities.walk-in') : route('home') }}">
-            {{ $facility->isWalkIn() ? '← Back to Explore' : '← Back to facilities' }}
-        </a>
+        <a class="back"
+           href="{{ $facility->isWalkIn() ? route('facilities.walk-in') : route('home') }}"
+           aria-label="{{ $facility->isWalkIn() ? __('Back to Explore') : __('Back to facilities') }}">{{ __('← Back') }}</a>
 
         <div class="facility-layout">
 
@@ -387,18 +597,18 @@
             @php($photos = $facility->galleryUrls())
 
             <div>
-                <div class="art">
+                <div @class(['art', 'has-photo' => $photos])>
                     @if ($photos)
                         <img src="{{ $photos[0] }}" alt="{{ $facility->name }}" id="mainPhoto">
                     @else
-                        🏢
+                        <x-icon name="building" stroke-width="1.15" />
                     @endif
                 </div>
 
                 @if (count($photos) > 1)
                     <div class="thumbs" aria-label="More photos">
                         @foreach ($photos as $photo)
-                            <button type="button" @class(['thumb', 'active' => $loop->first]) data-photo="{{ $photo }}" aria-label="Show photo {{ $loop->iteration }}">
+                            <button type="button" @class(['thumb', 'active' => $loop->first]) data-photo="{{ $photo }}" aria-label="{{ __('Show photo :number', ['number' => $loop->iteration]) }}">
                                 <img src="{{ $photo }}" alt="" loading="lazy">
                             </button>
                         @endforeach
@@ -411,7 +621,7 @@
             <div class="facility-info">
 
                 <span class="label">
-                    {{ $facility->category }}
+                    {{ __($facility->category) }}
                 </span>
 
                 <h1>
@@ -419,7 +629,7 @@
                 </h1>
 
                 <p class="description">
-                    {{ $facility->description ?: 'Facility description is not available yet.' }}
+                    {{ $facility->description ?: __('Facility description is not available yet.') }}
                 </p>
 
                 <!-- FACILITY DETAILS -->
@@ -428,7 +638,7 @@
 
                     <div class="detail">
 
-                        <small>📍 Location</small>
+                        <small><x-icon name="pin" /> {{ __('Location') }}</small>
 
                         <strong>
                             {{ $facility->location }}
@@ -438,7 +648,7 @@
 
                     <div class="detail">
 
-                        <small>🏫 Campus</small>
+                        <small><x-icon name="university" /> {{ __('Campus') }}</small>
 
                         <strong>
                             {{ $facility->campus?->value }} · {{ $facility->campus?->fullName() }}
@@ -449,7 +659,7 @@
                     @if ($facility->setting)
                         <div class="detail">
 
-                            <small>{{ $facility->setting === \App\Enums\FacilitySetting::Indoor ? '🏠' : '🌳' }} Space</small>
+                            <small><x-icon :name="$facility->setting === \App\Enums\FacilitySetting::Indoor ? 'home' : 'tree'" /> {{ __('Space') }}</small>
 
                             <strong>
                                 {{ $facility->setting->label() }}
@@ -461,34 +671,34 @@
                     @if ($facility->isWalkIn())
                         <div class="detail">
 
-                            <small>🕒 Opening hours</small>
+                            <small><x-icon name="clock" /> {{ __('Opening hours') }}</small>
 
                             <strong>
-                                {{ $facility->openingHours() ?? 'Not specified' }}
+                                {{ $facility->openingHours() ?? __('Not specified') }}
                             </strong>
 
                         </div>
                     @else
                         <div class="detail">
 
-                            <small>👥 Capacity</small>
+                            <small><x-icon name="users" /> {{ __('Capacity') }}</small>
 
                             <strong>
                                 {{ $facility->capacity
-                                    ? $facility->capacity . ' people'
-                                    : 'Not specified' }}
+                                    ? __(':count people', ['count' => $facility->capacity])
+                                    : __('Not specified') }}
                             </strong>
 
                         </div>
 
                         <div class="detail">
 
-                            <small>Availability</small>
+                            <small>{{ __('Availability') }}</small>
 
                             <strong class="{{ $facility->is_available ? 'available' : 'unavailable' }}">
                                 {{ $facility->is_available
-                                    ? 'Listed as available'
-                                    : 'Currently unavailable' }}
+                                    ? __('Listed as available')
+                                    : __('Currently unavailable') }}
                             </strong>
 
                         </div>
@@ -503,37 +713,63 @@
 
                     <div class="walkin-panel">
 
-                        <strong>✔ No booking needed – just walk in</strong>
+                        <strong><x-icon name="check" /> {{ __('No booking needed – just walk in') }}</strong>
 
-                        This space is open to all UPSI students. Come any time during opening hours.
+                        {{ __('This space is open to all UPSI students. Come any time during opening hours.') }}
 
                         <span class="walkin-status">
-                            @if ($facility->openingHours())
-                                <span class="walkin-hours">🕒 {{ $facility->openingHours() }}</span>
-                            @endif
-
                             @if (! $facility->is_available)
-                                <span class="walkin-open closed">Currently closed</span>
+                                <span class="walkin-open closed">{{ __('Currently closed') }}</span>
+                            @elseif ($facility->isClosedOn(today()))
+                                <span class="walkin-open closed">{{ __('Closed today') }}</span>
                             @elseif ($isOpenNow !== null)
-                                <span @class(['walkin-open', 'closed' => ! $isOpenNow])>{{ $isOpenNow ? 'Open now' : 'Closed now' }}</span>
+                                <span @class(['walkin-open', 'closed' => ! $isOpenNow])>{{ $isOpenNow ? __('Open now') : __('Closed now') }}</span>
                             @endif
                         </span>
 
                     </div>
-                @elseif (auth()->user()->role !== 'admin')
+                @elseif (auth()->user()?->role !== 'admin')
                     <div class="notice">
 
-                        <strong>Before submitting your booking</strong>
+                        <strong>{{ __('Before submitting your booking') }}</strong>
 
-                        Please select your preferred booking date and time.
-                        Your booking request will be submitted for approval.
+                        {{ __('Please select your preferred booking date and time. Your booking request will be submitted for approval.') }}
 
+                    </div>
+                @endif
+
+                <!-- CLOSED DAYS & HOLIDAYS -->
+
+                @php($closedWeekdayNames = $facility->closedWeekdayNames())
+                @php($upcomingHolidays = $facility->upcomingHolidays()->take(5))
+                @php($closedTodayReason = $facility->closureReasonOn(today()))
+
+                @if ($closedWeekdayNames || $upcomingHolidays->isNotEmpty())
+                    <div class="closed-days">
+                        <strong>{{ __('Closed days') }}</strong>
+
+                        @if ($closedTodayReason)
+                            <div class="closed-today">{{ __('Closed today · :reason', ['reason' => $closedTodayReason]) }}</div>
+                        @endif
+
+                        @if ($closedWeekdayNames)
+                            <div>{{ __('Every :days', ['days' => $closedWeekdayNames]) }}</div>
+                        @endif
+
+                        @if ($upcomingHolidays->isNotEmpty())
+                            <div class="closed-days-sub">{{ __('Upcoming holidays') }}</div>
+                            <ul>
+                                @foreach ($upcomingHolidays as $holiday)
+                                    <li>{{ $holiday->dateRange() }} · {{ $holiday->label() }}</li>
+                                @endforeach
+                            </ul>
+                        @endif
                     </div>
                 @endif
 
                 <!-- BOOKING BUTTON -->
 
-                @if (auth()->user()->role === 'admin')
+                @if (auth()->user()?->role === 'admin')
 
                     <p class="admin-note">You are viewing this page as an admin. Admins manage facilities but cannot make bookings.</p>
 
@@ -545,13 +781,28 @@
 
                     {{-- Walk-in spaces have no booking button --}}
 
+                @elseif ($facility->is_available && auth()->guest())
+
+                    {{-- Guests can look around; the booking form asks them to log in first and then brings them back --}}
+                    <a
+                        href="{{ route('bookings.create', $facility) }}"
+                        class="button"
+                    >
+                        Log in to Book →
+                    </a>
+
+                    <p class="guest-note">
+                        You need a UPSI student account to book.
+                        New here? <a href="{{ route('register') }}">Register with your UPSI email</a>
+                    </p>
+
                 @elseif ($facility->is_available)
 
                     <a
                         href="{{ route('bookings.create', $facility) }}"
                         class="button"
                     >
-                        Request a Booking →
+                        {{ __('Request a Booking →') }}
                     </a>
 
                 @else
@@ -561,7 +812,7 @@
                         class="button disabled"
                         aria-disabled="true"
                     >
-                        Facility Currently Unavailable
+                        {{ __('Facility Currently Unavailable') }}
                     </a>
 
                 @endif
@@ -573,7 +824,7 @@
     </main>
 
     <footer>
-        BOOKIFY · Smart Web-Based Facility Booking System in UPSI
+        {{ __('BOOKIFY · Smart Web-Based Facility Booking System in UPSI') }}
     </footer>
 
     <script>

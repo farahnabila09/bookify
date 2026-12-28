@@ -3,14 +3,14 @@
 @section('title', 'Register')
 
 @section('content')
-    <span class="eyebrow">🎓 UPSI students only</span>
+    <span class="eyebrow"><x-icon name="cap" /> UPSI students only</span>
     <h1>Create your account</h1>
     <p class="subtitle">Register with your UPSI student email to start booking facilities.</p>
 
     @if ($errors->any())
         <div class="alert error">
             @foreach ($errors->all() as $error)
-                <p>⚠ {{ $error }}</p>
+                <p><x-icon name="alert" /> {{ $error }}</p>
             @endforeach
         </div>
     @endif
@@ -21,7 +21,7 @@
         <div class="field">
             <div class="field-head"><label for="name">Full name</label></div>
             <div class="input">
-                <span class="lead-icon">👤</span>
+                <span class="lead-icon"><x-icon name="user" /></span>
                 <input
                     id="name"
                     type="text"
@@ -40,13 +40,13 @@
         <div class="field">
             <div class="field-head"><label for="email">UPSI student email</label></div>
             <div class="input">
-                <span class="lead-icon">✉</span>
+                <span class="lead-icon"><x-icon name="mail" /></span>
                 <input
                     id="email"
                     type="email"
                     name="email"
                     value="{{ old('email') }}"
-                    placeholder="name@siswa.upsi.edu.my"
+                    placeholder="matricnumber@siswa.upsi.edu.my"
                     autocomplete="email"
                     @class(['invalid' => $errors->has('email')])
                     required
@@ -57,7 +57,7 @@
         <div class="field">
             <div class="field-head"><label for="password">Password</label></div>
             <div class="input">
-                <span class="lead-icon">🔑</span>
+                <span class="lead-icon"><x-icon name="key" /></span>
                 <input
                     id="password"
                     type="password"
@@ -75,7 +75,7 @@
         <div class="field">
             <div class="field-head"><label for="password_confirmation">Confirm password</label></div>
             <div class="input">
-                <span class="lead-icon">🔑</span>
+                <span class="lead-icon"><x-icon name="key" /></span>
                 <input
                     id="password_confirmation"
                     type="password"

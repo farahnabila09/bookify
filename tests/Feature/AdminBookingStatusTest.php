@@ -52,7 +52,7 @@ class AdminBookingStatusTest extends TestCase
         $booking = $this->booking('09:00', '10:00');
 
         $this->actingAs($this->admin)
-            ->patch(route('admin.bookings.update', $booking), ['status' => 'rejected'])
+            ->patch(route('admin.bookings.update', $booking), ['status' => 'rejected', 'rejection_reason' => 'Under maintenance'])
             ->assertRedirect(route('admin.bookings'))
             ->assertSessionHas('success');
 
@@ -65,7 +65,7 @@ class AdminBookingStatusTest extends TestCase
 
         $this->actingAs($this->admin)
             ->from(route('admin.bookings'))
-            ->patch(route('admin.bookings.update', $booking), ['status' => 'rejected'])
+            ->patch(route('admin.bookings.update', $booking), ['status' => 'rejected', 'rejection_reason' => 'Under maintenance'])
             ->assertRedirect(route('admin.bookings'))
             ->assertSessionHasErrors('status');
 
@@ -125,7 +125,7 @@ class AdminBookingStatusTest extends TestCase
         $this->actingAs($this->admin)
             ->from(route('admin.bookings'))
             ->followingRedirects()
-            ->patch(route('admin.bookings.update', $booking), ['status' => 'rejected'])
+            ->patch(route('admin.bookings.update', $booking), ['status' => 'rejected', 'rejection_reason' => 'Under maintenance'])
             ->assertOk()
             ->assertSee('This booking has already been processed');
     }

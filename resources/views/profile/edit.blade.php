@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'My Profile')
+@section('title', __('My Profile'))
 
 @section('styles')
     .profile-grid {
@@ -98,6 +98,28 @@
     .theme-preview.dark span:last-child { background: #2a3a57; width: 70%; }
 
     .theme-option strong { display: block; font-size: 15px; }
+
+    .language-block {
+        margin-top: 28px;
+        padding-top: 24px;
+        border-top: 1px solid var(--line);
+    }
+
+    .language-block h3 { font-size: 17px; margin-bottom: 4px; }
+
+    .language-code {
+        flex-shrink: 0;
+        display: grid;
+        place-items: center;
+        width: 44px;
+        height: 32px;
+        border-radius: 8px;
+        background: #edf2fa;
+        color: var(--primary);
+        font-size: 13px;
+        font-weight: 800;
+        letter-spacing: .04em;
+    }
     .theme-option small { color: var(--muted); font-size: 13px; }
 
     .password-head {
@@ -155,13 +177,71 @@
         .two-col { grid-template-columns: 1fr; }
         .theme-options { grid-template-columns: 1fr; }
     }
+
+    /*
+     * Clear glass boxes (same look as Book a Facility and My Bookings), with
+     * the campus photo behind this page a little deeper so the glass shows.
+     * "html body" plus a parent wins over the shared dark-mode colours. The
+     * glass is a little less clear than elsewhere because the top of the
+     * boxes sits over the blue header.
+     */
+    html body {
+        --glass-bg: rgba(255, 255, 255, .58);
+        --glass-border: rgba(255, 255, 255, .75);
+        --glass-shine: rgba(255, 255, 255, .8);
+        --glass-text: #33405e;
+    }
+
+    html body .site-bg.site-bg::after {
+        background: linear-gradient(180deg, rgba(245, 248, 253, .35) 0%, rgba(245, 248, 253, .55) 45%, rgba(245, 248, 253, .72) 100%);
+    }
+
+    @auth
+        @if (auth()->user()->prefersDarkMode())
+            html body {
+                --glass-bg: linear-gradient(135deg, rgba(255, 255, 255, .16) 0%, rgba(255, 255, 255, .06) 100%);
+                --glass-border: rgba(255, 255, 255, .34);
+                --glass-shine: rgba(255, 255, 255, .28);
+                --glass-text: #e2e9f7;
+            }
+
+            /* Navy-to-gold veil thin enough for the campus photo to show through the glass (same as Book a Facility) */
+            html body .site-bg.site-bg.site-bg.site-bg::after {
+                background: linear-gradient(110deg, rgba(10, 23, 54, .84) 0%, rgba(19, 35, 74, .80) 40%, rgba(52, 58, 82, .74) 72%, rgba(138, 106, 48, .74) 100%);
+            }
+            /* Clear glass form fields inside the glass boxes */
+            html body .page .card input:not([type="radio"]):not([type="checkbox"]):not([type="file"]):not([readonly]),
+            html body .page .card select,
+            html body .page .card textarea {
+                background: rgba(255, 255, 255, .10);
+                border-color: rgba(255, 255, 255, .34);
+                color: #ffffff;
+                box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18);
+            }
+
+            html body .page .card input::placeholder { color: #d3ddf0; }
+        @endif
+    @endauth
+
+    html body .page .card {
+        background: var(--glass-bg);
+        border-color: var(--glass-border);
+        -webkit-backdrop-filter: blur(22px) saturate(1.4);
+        backdrop-filter: blur(22px) saturate(1.4);
+        box-shadow: 0 10px 30px rgba(12, 39, 80, .16), inset 0 1px 0 var(--glass-shine);
+    }
+
+    html body .page .photo-note { color: var(--glass-text); }
 @endsection
 
 @section('content')
-    <header class="page-hero">
-        <span class="label">My Account</span>
-        <h1>My Profile</h1>
-        <p>View your account details, change your photo, choose light or dark mode and change your password.</p>
+    <header class="page-hero photo-hero">
+        <img src="{{ asset('images/upsi-cemerlang.png') }}" alt="" class="photo-hero-image">
+        <div class="photo-hero-content">
+            <span class="label">{{ __('My Account') }}</span>
+            <h1>{!! __('My <span>Profile</span>') !!}</h1>
+            <p>{{ __('View your account details, change your photo, choose light or dark mode and change your password.') }}</p>
+        </div>
     </header>
 
     <main class="page">
@@ -170,13 +250,13 @@
             {{-- Left: summary card --}}
             <aside class="card profile-side">
                 @if ($user->avatar_url)
-                    <img class="avatar photo" src="{{ $user->avatar_url }}" alt="Profile photo of {{ $user->name }}">
+                    <img class="avatar photo" src="{{ $user->avatar_url }}" alt="{{ __('Profile photo of :name', ['name' => $user->name]) }}">
                 @else
                     <div class="avatar">{{ $user->initial() }}</div>
                 @endif
 
                 @if (session('photo_status'))
-                    <div class="alert success">✔ {{ session('photo_status') }}</div>
+                    <div class="alert success">{{ session('photo_status') }}</div>
                 @endif
 
                 @error('avatar', 'photo')
@@ -187,46 +267,46 @@
                     <form method="POST" action="{{ route('profile.photo') }}" enctype="multipart/form-data" id="photoForm">
                         @csrf
                         <label class="btn small secondary file-btn">
-                            {{ $user->avatar ? 'Change photo' : 'Upload photo' }}
+                            {{ $user->avatar ? __('Change photo') : __('Upload photo') }}
                             <input type="file" name="avatar" accept="image/jpeg,image/png,image/webp" class="sr-only" id="avatarInput">
                         </label>
-                        <noscript><button type="submit" class="btn small">Save photo</button></noscript>
+                        <noscript><button type="submit" class="btn small">{{ __('Save photo') }}</button></noscript>
                     </form>
 
                     @if ($user->avatar)
                         <form method="POST" action="{{ route('profile.photo.destroy') }}">
                             @csrf
                             @method('DELETE')
-                            <button type="submit" class="btn small secondary">Remove</button>
+                            <button type="submit" class="btn small secondary">{{ __('Remove') }}</button>
                         </form>
                     @endif
                 </div>
-                <p class="photo-note">JPG, PNG or WEBP, up to 2 MB.</p>
+                <p class="photo-note">{{ __('JPG, PNG or WEBP, up to 2 MB.') }}</p>
 
                 <h3>{{ $user->name }}</h3>
                 <p class="email">{{ $user->email }}</p>
-                <span class="role-badge">{{ $user->role === 'admin' ? 'Administrator' : 'Student' }}</span>
+                <span class="role-badge">{{ $user->role === 'admin' ? __('Administrator') : __('Student') }}</span>
 
                 @if ($user->role !== 'admin')
                     <div class="mini-stats">
-                        <div><strong>{{ $bookingCounts->get('pending', 0) }}</strong><span>Pending</span></div>
-                        <div class="approved"><strong>{{ $bookingCounts->get('approved', 0) }}</strong><span>Approved</span></div>
-                        <div class="rejected"><strong>{{ $bookingCounts->get('rejected', 0) }}</strong><span>Rejected</span></div>
+                        <div><strong>{{ $bookingCounts->get('pending', 0) }}</strong><span>{{ __('Pending') }}</span></div>
+                        <div class="approved"><strong>{{ $bookingCounts->get('approved', 0) }}</strong><span>{{ __('Approved') }}</span></div>
+                        <div class="rejected"><strong>{{ $bookingCounts->get('rejected', 0) }}</strong><span>{{ __('Rejected') }}</span></div>
                     </div>
                 @endif
 
-                <p class="member-since">Member since {{ $user->created_at?->format('d M Y') }}</p>
+                <p class="member-since">{{ __('Member since :date', ['date' => $user->created_at?->translatedFormat('d M Y')]) }}</p>
             </aside>
 
             <div class="forms">
 
                 {{-- Profile information --}}
                 <section class="card">
-                    <h2>Profile information</h2>
-                    <p class="hint">Your name appears on your booking requests.</p>
+                    <h2>{{ __('Profile information') }}</h2>
+                    <p class="hint">{{ __('Your name appears on your booking requests.') }}</p>
 
                     @if (session('profile_status'))
-                        <div class="alert success">✔ {{ session('profile_status') }}</div>
+                        <div class="alert success">{{ session('profile_status') }}</div>
                     @endif
 
                     <form method="POST" action="{{ route('profile.update') }}">
@@ -235,7 +315,7 @@
 
                         <div class="two-col">
                             <div class="field">
-                                <label for="name">Full name</label>
+                                <label for="name">{{ __('Full name') }}</label>
                                 <input id="name" type="text" name="name" value="{{ old('name', $user->name) }}"
                                        maxlength="255" autocomplete="name" required
                                        @class(['invalid' => $errors->has('name')])>
@@ -245,44 +325,73 @@
                             </div>
 
                             <div class="field">
-                                <label for="email">Email address</label>
+                                <label for="email">{{ __('Email address') }}</label>
                                 <input id="email" type="email" value="{{ $user->email }}" readonly>
-                                <p class="note">Your UPSI email cannot be changed.</p>
+                                <p class="note">{{ __('Your UPSI email cannot be changed.') }}</p>
                             </div>
                         </div>
 
-                        <button type="submit" class="btn">Save changes</button>
+                        <button type="submit" class="btn">{{ __('Save changes') }}</button>
                     </form>
+
+                    {{-- Language: English or Malay (students only; admin pages stay in English) --}}
+                    @unless ($user->role === 'admin')
+                        <div class="language-block" id="language">
+                            <h3>{{ __('Language') }}</h3>
+                            <p class="hint">{{ __('Choose the language BOOKIFY is shown in.') }}</p>
+
+                            @if (session('language_status'))
+                                <div class="alert success">{{ session('language_status') }}</div>
+                            @endif
+
+                            <form method="POST" action="{{ route('profile.language') }}" id="languageForm">
+                                @csrf
+                                @method('PATCH')
+
+                                <div class="theme-options" role="radiogroup" aria-label="{{ __('Language') }}">
+                                    @foreach (\App\Enums\Language::cases() as $language)
+                                        <label class="theme-option">
+                                            <input type="radio" name="language" value="{{ $language->value }}" @checked($user->language === $language)>
+                                            <span class="language-code" aria-hidden="true">{{ $language === \App\Enums\Language::Malay ? 'BM' : 'EN' }}</span>
+                                            <span lang="{{ $language->value }}"><strong>{{ $language->label() }}</strong><small>{{ $language === \App\Enums\Language::Malay ? 'Paparkan dalam Bahasa Melayu' : 'Show pages in English' }}</small></span>
+                                        </label>
+                                    @endforeach
+                                </div>
+
+                                <noscript><button type="submit" class="btn">{{ __('Save language') }}</button></noscript>
+                            </form>
+                        </div>
+                    @endunless
                 </section>
 
                 {{-- Settings: light or dark mode --}}
                 <section class="card" id="settings">
-                    <h2>Settings</h2>
-                    <p class="hint">Choose how BOOKIFY looks. This is saved to your account.</p>
+                    <h2>{{ __('Settings') }}</h2>
+                    <p class="hint">{{ __('Choose how BOOKIFY looks. This is saved to your account.') }}</p>
 
                     @if (session('theme_status'))
-                        <div class="alert success">✔ {{ session('theme_status') }}</div>
+                        <div class="alert success">{{ session('theme_status') }}</div>
                     @endif
 
                     <form method="POST" action="{{ route('profile.theme') }}" id="themeForm">
                         @csrf
                         @method('PATCH')
 
-                        <div class="theme-options" role="radiogroup" aria-label="Display mode">
+                        <div class="theme-options" role="radiogroup" aria-label="{{ __('Display mode') }}">
                             <label class="theme-option">
                                 <input type="radio" name="theme" value="light" @checked(! $user->prefersDarkMode())>
                                 <span class="theme-preview light" aria-hidden="true"><span></span><span></span></span>
-                                <span><strong>Light mode</strong><small>The normal look</small></span>
+                                <span><strong>{{ __('Light mode') }}</strong><small>{{ __('The normal look') }}</small></span>
                             </label>
 
                             <label class="theme-option">
                                 <input type="radio" name="theme" value="dark" @checked($user->prefersDarkMode())>
                                 <span class="theme-preview dark" aria-hidden="true"><span></span><span></span></span>
-                                <span><strong>Dark mode</strong><small>Easier on the eyes at night</small></span>
+                                <span><strong>{{ __('Dark mode') }}</strong><small>{{ __('Easier on the eyes at night') }}</small></span>
                             </label>
                         </div>
 
-                        <noscript><button type="submit" class="btn">Save setting</button></noscript>
+                        <noscript><button type="submit" class="btn">{{ __('Save setting') }}</button></noscript>
                     </form>
                 </section>
 
@@ -292,17 +401,17 @@
                 <section class="card">
                     <div class="password-head">
                         <div>
-                            <h2>Password</h2>
-                            <p class="hint">Your password is hidden. Use at least 8 characters when you change it.</p>
+                            <h2>{{ __('Password') }}</h2>
+                            <p class="hint">{{ __('Your password is hidden. Use at least 8 characters when you change it.') }}</p>
                         </div>
 
                         <button type="button" class="btn secondary" id="showPasswordForm"
                                 aria-controls="passwordForm" aria-expanded="{{ $showPasswordForm ? 'true' : 'false' }}"
-                                @if ($showPasswordForm) hidden @endif>Change password</button>
+                                @if ($showPasswordForm) hidden @endif>{{ __('Change password') }}</button>
                     </div>
 
                     @if (session('password_status'))
-                        <div class="alert success" style="margin: 18px 0 0;">✔ {{ session('password_status') }}</div>
+                        <div class="alert success" style="margin: 18px 0 0;">{{ session('password_status') }}</div>
                     @endif
 
                     <form method="POST" action="{{ route('profile.password') }}" id="passwordForm" {{ $showPasswordForm ? '' : 'hidden' }}>
@@ -310,7 +419,7 @@
                         @method('PUT')
 
                         <div class="field">
-                            <label for="current_password">Current password</label>
+                            <label for="current_password">{{ __('Current password') }}</label>
                             <input id="current_password" type="password" name="current_password"
                                    autocomplete="current-password" required
                                    @class(['invalid' => $errors->password->has('current_password')])>
@@ -321,7 +430,7 @@
 
                         <div class="two-col">
                             <div class="field">
-                                <label for="password">New password</label>
+                                <label for="password">{{ __('New password') }}</label>
                                 <input id="password" type="password" name="password" minlength="8"
                                        autocomplete="new-password" required
                                        @class(['invalid' => $errors->password->has('password')])>
@@ -331,15 +440,15 @@
                             </div>
 
                             <div class="field">
-                                <label for="password_confirmation">Confirm new password</label>
+                                <label for="password_confirmation">{{ __('Confirm new password') }}</label>
                                 <input id="password_confirmation" type="password" name="password_confirmation"
                                        minlength="8" autocomplete="new-password" required>
                             </div>
                         </div>
 
                         <div class="form-actions">
-                            <button type="submit" class="btn">Save new password</button>
-                            <button type="button" class="btn secondary" id="hidePasswordForm">Cancel</button>
+                            <button type="submit" class="btn">{{ __('Save new password') }}</button>
+                            <button type="button" class="btn secondary" id="hidePasswordForm">{{ __('Cancel') }}</button>
                         </div>
                     </form>
                 </section>
@@ -347,6 +456,7 @@
             </div>
         </div>
     </main>
+@include('partials.light-glass-fields')
 @endsection
 
 @section('scripts')
@@ -356,6 +466,11 @@
             if (event.target.files.length) {
                 document.getElementById('photoForm').submit();
             }
+        });
+
+        // Save the language as soon as it is picked
+        document.querySelectorAll('#languageForm input[name="language"]').forEach(radio => {
+            radio.addEventListener('change', () => document.getElementById('languageForm').submit());
         });
 
         // Save light/dark mode as soon as it is picked

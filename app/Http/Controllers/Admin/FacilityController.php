@@ -53,9 +53,10 @@ class FacilityController extends Controller
         $facility = Facility::create($data);
 
         $this->addPhotos($request, $facility);
+        $this->saveHolidays($request, $facility);
 
         return redirect()->route('admin.facilities.index')
-            ->with('success', "Facility \"{$facility->name}\" has been added.");
+            ->with('success', "Facility \"{$facility->name}\" has been added.".$this->closedDayWarning($facility));
     }
 
     public function edit(Facility $facility): View
@@ -82,9 +83,10 @@ class FacilityController extends Controller
 
         $this->removePhotos($request, $facility);
         $this->addPhotos($request, $facility);
+        $this->saveHolidays($request, $facility);
 
         return redirect()->route('admin.facilities.index')
-            ->with('success', "Facility \"{$facility->name}\" has been updated.");
+            ->with('success', "Facility \"{$facility->name}\" has been updated.".$this->closedDayWarning($facility));
     }
 
     /**
@@ -170,7 +172,7 @@ class FacilityController extends Controller
         $requiresBooking = $request->boolean('requires_booking');
 
         return [
-            ...$request->safe()->only(['name', 'category', 'location', 'campus', 'capacity', 'description']),
+            ...$request->safe()->only(['name', 'category', 'location', 'campus', 'capacity', 'description', 'key_collection']),
             'setting' => $request->validated('setting') ?: null,
             'is_available' => $request->boolean('is_available'),
             'requires_booking' => $requiresBooking,
@@ -179,7 +181,39 @@ class FacilityController extends Controller
             // Opening hours only apply to walk-in spaces
             'opens_at' => $requiresBooking ? null : $request->validated('opens_at'),
             'closes_at' => $requiresBooking ? null : $request->validated('closes_at'),
+            'closed_weekdays' => collect($request->validated('closed_weekdays', []))
+                ->map(fn ($day) => (int) $day)->unique()->sort()->values()->all() ?: null,
         ];
+    }
+
+    /**
+     * Replace the facility's holiday dates with the ones in the form.
+     */
+    private function saveHolidays(FacilityRequest $request, Facility $facility): void
+    {
+        DB::transaction(function () use ($request, $facility): void {
+            $facility->holidays()->delete();
+            $facility->holidays()->createMany($request->holidayDates());
+        });
+
+        $facility->unsetRelation('holidays');
+    }
+
+    /**
+     * A note for the admin when upcoming bookings fall on a closed day.
+     * Those bookings are not cancelled automatically, so no booking record is lost.
+     */
+    private function closedDayWarning(Facility $facility): string
+    {
+        $bookings = $facility->bookingsOnClosedDays();
+
+        if ($bookings->isEmpty()) {
+            return '';
+        }
+
+        $dates = $bookings->map(fn (Booking $booking) => $booking->booking_date->format('j M Y'))->unique()->take(3)->implode(', ');
+
+        return " Heads-up: {$bookings->count()} upcoming booking(s) fall on a closed day ({$dates}). They were not cancelled: please check them in the Admin Dashboard.";
     }
 
     /**

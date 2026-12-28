@@ -29,7 +29,7 @@ class StudentMenuAndExploreTest extends TestCase
         $this->actingAs(User::factory()->admin()->create())
             ->get(route('home'))
             ->assertOk()
-            ->assertSeeInOrder(['>Explore</a>', '>Book a Facility</a>', 'id="siteNavProfile"', 'Admin Dashboard', 'Most Booked Facilities', 'Manage Facilities', 'Users', 'Log out'], false)
+            ->assertSeeInOrder(['>Explore</a>', '>Book a Facility</a>', 'id="siteNavProfile"', 'Admin Dashboard', 'Statistics &amp; Users', 'Manage Facilities', 'Log out'], false)
             ->assertDontSee('My Bookings');
     }
 
@@ -55,8 +55,11 @@ class StudentMenuAndExploreTest extends TestCase
             ->assertDontSee('mode-tab');
     }
 
-    public function test_guest_cannot_open_walk_in_spaces(): void
+    public function test_guest_can_open_walk_in_spaces(): void
     {
-        $this->get(route('facilities.walk-in'))->assertRedirect(route('login'));
+        $this->get(route('facilities.walk-in'))
+            ->assertOk()
+            ->assertSee('All spaces')
+            ->assertDontSee('<body class="ws-dark">', false);
     }
 }

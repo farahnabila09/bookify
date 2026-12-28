@@ -104,9 +104,54 @@
     .mode-option:has(input:checked) { border-color: var(--primary); background: #f3f7fd; }
     .hours { background: #e1f5e9; border-radius: 10px; padding: 14px 14px 0; margin-bottom: 16px; }
     .hours[hidden] { display: none; }
+    .key-field[hidden] { display: none; }
+
+    /* CLOSED DAYS & HOLIDAYS */
+    .closures { border: 1px solid var(--line); border-radius: 12px; padding: 18px; margin-bottom: 18px; }
+    .closures h3 { font-size: 17px; color: var(--primary); margin-bottom: 2px; }
+    .closures .note { color: var(--muted); font-size: 12px; margin-top: 4px; }
+    .closures fieldset { border: none; padding: 0; margin: 16px 0 0; }
+    .closures legend { font-weight: 600; font-size: 14px; margin-bottom: 2px; }
+    .weekday-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
+    .field .weekday {
+        display: flex; align-items: center; justify-content: center; gap: 6px;
+        min-height: 44px; border: 1px solid #d7deea; border-radius: 10px;
+        font-size: 14px; font-weight: 600; color: var(--ink); cursor: pointer; margin: 0;
+    }
+    .weekday input { width: 16px; height: 16px; accent-color: var(--red); }
+    .weekday:has(input:checked) { border-color: var(--red); background: #fff2f2; color: #9f1f1f; }
+    .holiday-block { border-top: 1px solid var(--line); margin-top: 18px; padding-top: 16px; }
+    .holiday-list { list-style: none; border: 1px solid var(--line); border-radius: 10px; margin-top: 10px; overflow: hidden; }
+    .holiday-list:empty { display: none; }
+    .holiday-list li {
+        display: grid; grid-template-columns: minmax(0, 190px) minmax(0, 1fr) auto;
+        gap: 10px; align-items: center; padding: 10px 14px; border-bottom: 1px solid var(--line); font-size: 14px;
+    }
+    .holiday-list li:last-child { border-bottom: none; }
+    .holiday-list strong { color: var(--primary-dark); }
+    .holiday-list .past { color: var(--muted); font-weight: 400; font-size: 12px; }
+    .holiday-remove {
+        min-height: 34px; padding: 0 12px; border: 1px solid #f3c2c2; background: #fff; color: var(--red);
+        border-radius: 8px; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+    .holiday-remove:hover { background: #fff0f0; border-color: var(--red); }
+    .holiday-add {
+        display: grid; grid-template-columns: 150px 150px minmax(0, 1fr) auto; gap: 10px; align-items: end;
+        background: var(--bg); border-radius: 10px; padding: 12px 14px; margin-top: 10px;
+    }
+    .holiday-add .field { margin: 0; }
+    .holiday-add label { font-size: 13px; }
+    .holiday-add .btn { min-height: 44px; white-space: nowrap; }
+    .holiday-error { color: var(--red); font-size: 13px; margin-top: 6px; }
+    .holiday-error:empty { display: none; }
 
     @media (max-width: 900px) {
         .form-grid, .two-col { grid-template-columns: 1fr; }
+        .weekday-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+        .holiday-add { grid-template-columns: 1fr 1fr; }
+        .holiday-add .btn { grid-column: 1 / -1; }
+        .holiday-list li { grid-template-columns: minmax(0, 1fr) auto; }
+        .holiday-list li span:not(.past) { grid-column: 1; }
     }
 @endsection
 
@@ -121,7 +166,7 @@
         @if ($errors->any())
             <div class="alert error">
                 @foreach ($errors->all() as $error)
-                    <p>⚠ {{ $error }}</p>
+                    <p><x-icon name="alert" /> {{ $error }}</p>
                 @endforeach
             </div>
         @endif
@@ -252,10 +297,79 @@
                         </div>
                     </div>
 
+                    @php($closedWeekdays = array_map('intval', old('closed_weekdays', $facility->closed_weekdays ?? [])))
+                    @php($holidayRows = old('holidays', $facility->exists ? $facility->holidays->map(fn ($holiday) => ['starts_on' => $holiday->starts_on->toDateString(), 'ends_on' => $holiday->ends_on->toDateString(), 'reason' => $holiday->reason])->all() : []))
+
+                    <section class="closures" aria-labelledby="closuresTitle">
+                        <h3 id="closuresTitle">Closed days &amp; holidays</h3>
+                        <p class="note">Students cannot book on these days, and walk-in spaces show “Closed today”.</p>
+
+                        <fieldset class="field">
+                            <legend>Closed every week</legend>
+                            <p class="note">Tick the days this facility is closed every week. Leave all unticked if it opens every day.</p>
+
+                            <div class="weekday-grid">
+                                @foreach (range(1, 7) as $isoDay)
+                                    <label class="weekday">
+                                        <input type="checkbox" name="closed_weekdays[]" value="{{ $isoDay }}" @checked(in_array($isoDay, $closedWeekdays, true))>
+                                        {{ \Illuminate\Support\Carbon::now()->startOfWeek()->addDays($isoDay - 1)->format('D') }}
+                                    </label>
+                                @endforeach
+                            </div>
+                        </fieldset>
+
+                        <div class="holiday-block">
+                            <strong style="font-size: 14px;">Holiday dates</strong>
+                            <p class="note">Public holidays, semester breaks or maintenance. For one day, leave “To” empty.</p>
+
+                            <ul class="holiday-list" id="holidayList">@foreach ($holidayRows as $index => $holiday)
+                                @php($startsOn = \Illuminate\Support\Carbon::parse($holiday['starts_on']))
+                                @php($endsOn = \Illuminate\Support\Carbon::parse(($holiday['ends_on'] ?? null) ?: $holiday['starts_on']))
+                                <li>
+                                    <input type="hidden" name="holidays[{{ $index }}][starts_on]" value="{{ $holiday['starts_on'] }}">
+                                    <input type="hidden" name="holidays[{{ $index }}][ends_on]" value="{{ $holiday['ends_on'] ?? '' }}">
+                                    <input type="hidden" name="holidays[{{ $index }}][reason]" value="{{ $holiday['reason'] ?? '' }}">
+                                    <strong>
+                                        {{ $startsOn->isSameDay($endsOn) ? $startsOn->format('D, j M Y') : $startsOn->format('j M Y').' – '.$endsOn->format('j M Y') }}
+                                        @if ($endsOn->lt(today()))
+                                            <span class="past">(past)</span>
+                                        @endif
+                                    </strong>
+                                    <span>{{ ($holiday['reason'] ?? null) ?: 'Holiday' }}</span>
+                                    <button type="button" class="holiday-remove" data-remove-holiday>Remove</button>
+                                </li>
+                            @endforeach</ul>
+
+                            <div class="holiday-add">
+                                <div class="field">
+                                    <label for="holidayFrom">From</label>
+                                    <input id="holidayFrom" type="date" name="new_holiday[starts_on]" value="{{ old('new_holiday.starts_on') }}">
+                                </div>
+                                <div class="field">
+                                    <label for="holidayTo">To</label>
+                                    <input id="holidayTo" type="date" name="new_holiday[ends_on]" value="{{ old('new_holiday.ends_on') }}">
+                                </div>
+                                <div class="field">
+                                    <label for="holidayReason">Reason</label>
+                                    <input id="holidayReason" type="text" name="new_holiday[reason]" maxlength="100" placeholder="e.g. Deepavali" value="{{ old('new_holiday.reason') }}">
+                                </div>
+                                <button type="button" class="btn" id="addHoliday">+ Add holiday</button>
+                            </div>
+                            <p class="holiday-error" id="holidayError" role="alert"></p>
+                        </div>
+                    </section>
+
                     <div class="field">
                         <label for="description">Description</label>
                         <textarea id="description" name="description" maxlength="2000"
                                   placeholder="What is this facility suitable for? Any equipment?">{{ old('description', $facility->description) }}</textarea>
+                    </div>
+
+                    <div class="field key-field" id="keyCollectionField" @if (! $requiresBooking) hidden @endif>
+                        <label for="key_collection">Where to collect the key <span class="note">(optional)</span></label>
+                        <textarea id="key_collection" name="key_collection" maxlength="500" rows="2"
+                                  placeholder="e.g. Pejabat Pengurusan Kompleks Sukan, front counter. Show your student card.">{{ old('key_collection', $facility->key_collection) }}</textarea>
+                        <p class="note">Filled in automatically when you approve a booking for this facility. You can still change it for one booking. The student sees it in My Bookings, the email and the booking proof.</p>
                     </div>
 
                     <div class="field">
@@ -335,10 +449,81 @@
     </main>
 
     <script>
+        // Holiday dates: add rows to the list and remove them before saving
+        (function () {
+            const list = document.getElementById('holidayList');
+            const from = document.getElementById('holidayFrom');
+            const to = document.getElementById('holidayTo');
+            const reason = document.getElementById('holidayReason');
+            const error = document.getElementById('holidayError');
+            let nextIndex = list.children.length + 1000;
+
+            const formatDate = value => new Date(value + 'T00:00:00')
+                .toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+
+            list.addEventListener('click', event => {
+                const button = event.target.closest('[data-remove-holiday]');
+                if (button) {
+                    button.closest('li').remove();
+                }
+            });
+
+            document.getElementById('addHoliday').addEventListener('click', () => {
+                error.textContent = '';
+
+                if (!from.value) {
+                    error.textContent = 'Please choose the first day of the holiday.';
+                    from.focus();
+                    return;
+                }
+
+                if (to.value && to.value < from.value) {
+                    error.textContent = 'A holiday cannot end before it starts.';
+                    to.focus();
+                    return;
+                }
+
+                const index = nextIndex++;
+                const item = document.createElement('li');
+                const fields = { starts_on: from.value, ends_on: to.value, reason: reason.value.trim() };
+
+                Object.entries(fields).forEach(([key, value]) => {
+                    const input = document.createElement('input');
+                    input.type = 'hidden';
+                    input.name = 'holidays[' + index + '][' + key + ']';
+                    input.value = value;
+                    item.appendChild(input);
+                });
+
+                const dates = document.createElement('strong');
+                dates.textContent = !to.value || to.value === from.value
+                    ? formatDate(from.value)
+                    : formatDate(from.value) + ' – ' + formatDate(to.value);
+
+                const label = document.createElement('span');
+                label.textContent = fields.reason || 'Holiday';
+
+                const remove = document.createElement('button');
+                remove.type = 'button';
+                remove.className = 'holiday-remove';
+                remove.dataset.removeHoliday = '';
+                remove.textContent = 'Remove';
+
+                item.append(dates, label, remove);
+                list.appendChild(item);
+
+                from.value = '';
+                to.value = '';
+                reason.value = '';
+            });
+        })();
+
         // Opening hours are only needed for walk-in spaces
         document.querySelectorAll('input[name="requires_booking"]').forEach(function (radio) {
             radio.addEventListener('change', function () {
                 document.getElementById('openingHours').hidden = radio.value === '1';
+                // Walk-in spaces are never approved, so they need no key note
+                document.getElementById('keyCollectionField').hidden = radio.value === '0';
             });
         });
 
@@ -460,4 +645,5 @@
             render();
         })();
     </script>
+@include('partials.admin-glass')
 @endsection

@@ -48,6 +48,19 @@ class Booking extends Model
         'Other',
     ];
 
+    /**
+     * Reasons an admin picks when rejecting. Shown to the student; "Other" requires a note.
+     *
+     * @var list<string>
+     */
+    public const REJECTION_REASONS = [
+        'Facility needed for an official event',
+        'Under maintenance',
+        'Purpose not suitable for this facility',
+        'Too many people for the capacity',
+        'Other',
+    ];
+
     public const ACTIVE_STATUSES = ['pending', 'approved'];
 
     protected $fillable = [
@@ -60,11 +73,14 @@ class Booking extends Model
         'end_time',
         'purpose',
         'status',
+        'key_collection',
         'reminder_sent_at',
         'urgent_reminder_sent_at',
         'expired_at',
         'cancelled_at',
         'cancellation_reason',
+        'rejection_reason',
+        'rejection_note',
     ];
 
     protected function casts(): array
@@ -174,6 +190,22 @@ class Booking extends Model
     public function isCancellable(): bool
     {
         return in_array($this->status, self::ACTIVE_STATUSES, true) && now()->lt($this->startsAt());
+    }
+
+    /**
+     * The reference number printed on the booking proof slip, e.g. BKF-000123.
+     */
+    public function reference(): string
+    {
+        return 'BKF-'.str_pad((string) $this->id, 6, '0', STR_PAD_LEFT);
+    }
+
+    /**
+     * Whether the student can print a proof slip: only approved bookings have one.
+     */
+    public function hasProofSlip(): bool
+    {
+        return $this->status === 'approved';
     }
 
     /**

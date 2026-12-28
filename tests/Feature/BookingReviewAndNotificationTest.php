@@ -68,7 +68,7 @@ class BookingReviewAndNotificationTest extends TestCase
             ->assertOk()
             ->assertSee('Booking Submitted Successfully!')
             ->assertSee('less than 24 hours')
-            ->assertSee('not confirmed until an admin approves it');
+            ->assertDontSee('not confirmed until an admin approves it');
     }
 
     public function test_pop_up_is_not_shown_on_a_normal_homepage_visit(): void
@@ -151,7 +151,7 @@ class BookingReviewAndNotificationTest extends TestCase
         $booking = $this->bookingSubmittedHoursAgo(1);
 
         $this->actingAs($this->admin)
-            ->patch(route('admin.bookings.update', $booking), ['status' => 'rejected']);
+            ->patch(route('admin.bookings.update', $booking), ['status' => 'rejected', 'rejection_reason' => 'Under maintenance']);
 
         Notification::assertSentTo(
             $this->student,

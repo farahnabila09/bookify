@@ -3,18 +3,18 @@
 @section('title', 'Forgot Password')
 
 @section('content')
-    <span class="eyebrow">🔑 Account recovery</span>
+    <span class="eyebrow"><x-icon name="key" /> Account recovery</span>
     <h1>Forgot password?</h1>
     <p class="subtitle">Enter the email you registered with. We'll send you a link to reset your password.</p>
 
     @if (session('status'))
-        <div class="alert success">✉ {{ session('status') }}</div>
+        <div class="alert success">{{ session('status') }}</div>
     @endif
 
     @if ($errors->any())
         <div class="alert error">
             @foreach ($errors->all() as $error)
-                <p>⚠ {{ $error }}</p>
+                <p><x-icon name="alert" /> {{ $error }}</p>
             @endforeach
         </div>
     @endif
@@ -25,13 +25,13 @@
         <div class="field">
             <div class="field-head"><label for="email">Email address</label></div>
             <div class="input">
-                <span class="lead-icon">✉</span>
+                <span class="lead-icon"><x-icon name="mail" /></span>
                 <input
                     id="email"
                     type="email"
                     name="email"
                     value="{{ old('email') }}"
-                    placeholder="name@siswa.upsi.edu.my"
+                    placeholder="matricnumber@siswa.upsi.edu.my"
                     autocomplete="email"
                     @class(['invalid' => $errors->has('email')])
                     required
@@ -43,5 +43,5 @@
         <button class="btn" type="submit">Send reset link</button>
     </form>
 
-    <p class="help"><a href="{{ route('login') }}" class="link">← Back to log in</a></p>
+    <p class="help"><a href="{{ route('login') }}" class="link back-link" aria-label="Back to log in">← Back</a></p>
 @endsection

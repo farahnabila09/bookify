@@ -46,6 +46,7 @@ class FacilityRequest extends FormRequest
             'is_featured' => ['nullable', 'boolean'],
             'capacity' => ['nullable', 'integer', 'min:1', 'max:10000'],
             'description' => ['nullable', 'string', 'max:2000'],
+            'key_collection' => ['nullable', 'string', 'max:500'],
             'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
             'remove_image' => ['nullable', 'boolean'],
             'photos' => ['nullable', 'array', 'max:'.(Facility::MAX_PHOTOS - 1)],
@@ -53,6 +54,17 @@ class FacilityRequest extends FormRequest
             'remove_photos' => ['nullable', 'array'],
             'remove_photos.*' => ['integer'],
             'is_available' => ['nullable', 'boolean'],
+            // Closed every week: ISO day numbers, 1 = Monday … 7 = Sunday
+            'closed_weekdays' => ['nullable', 'array'],
+            'closed_weekdays.*' => ['integer', 'between:1,7'],
+            // Holiday dates already in the list, and one the admin typed but did not add yet
+            'holidays' => ['nullable', 'array', 'max:100'],
+            'holidays.*.starts_on' => ['required', 'date_format:Y-m-d'],
+            'holidays.*.ends_on' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:holidays.*.starts_on'],
+            'holidays.*.reason' => ['nullable', 'string', 'max:100'],
+            'new_holiday.starts_on' => ['nullable', 'required_with:new_holiday.ends_on,new_holiday.reason', 'date_format:Y-m-d'],
+            'new_holiday.ends_on' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:new_holiday.starts_on'],
+            'new_holiday.reason' => ['nullable', 'string', 'max:100'],
         ];
     }
 
@@ -71,7 +83,37 @@ class FacilityRequest extends FormRequest
             'photos.*.image' => 'Each extra photo must be an image.',
             'photos.*.max' => 'Each extra photo must be 2 MB or smaller.',
             'photos.*.mimes' => 'Each extra photo must be a JPG, PNG or WEBP file.',
+            'holidays.*.ends_on.after_or_equal' => 'A holiday cannot end before it starts.',
+            'new_holiday.starts_on.required_with' => 'Please choose the first day of the holiday.',
+            'new_holiday.ends_on.after_or_equal' => 'A holiday cannot end before it starts.',
         ];
+    }
+
+    /**
+     * The holiday dates to save: the listed ones plus the one typed in the "add" row.
+     * A holiday with no end date lasts one day.
+     *
+     * @return list<array{starts_on: string, ends_on: string, reason: string|null}>
+     */
+    public function holidayDates(): array
+    {
+        $holidays = $this->validated('holidays', []);
+        $newHoliday = $this->validated('new_holiday', []);
+
+        if (! empty($newHoliday['starts_on'])) {
+            $holidays[] = $newHoliday;
+        }
+
+        return collect($holidays)
+            ->map(fn (array $holiday) => [
+                'starts_on' => $holiday['starts_on'],
+                'ends_on' => ($holiday['ends_on'] ?? null) ?: $holiday['starts_on'],
+                'reason' => filled($holiday['reason'] ?? null) ? trim($holiday['reason']) : null,
+            ])
+            ->unique(fn (array $holiday) => $holiday['starts_on'].'|'.$holiday['ends_on'])
+            ->sortBy('starts_on')
+            ->values()
+            ->all();
     }
 
     /**

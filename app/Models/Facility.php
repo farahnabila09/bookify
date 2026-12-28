@@ -29,8 +29,10 @@ class Facility extends Model
         'is_featured',
         'opens_at',
         'closes_at',
+        'closed_weekdays',
         'capacity',
         'description',
+        'key_collection',
         'image',
         'is_available',
     ];
@@ -50,6 +52,7 @@ class Facility extends Model
             'setting' => FacilitySetting::class,
             'requires_booking' => 'boolean',
             'is_featured' => 'boolean',
+            'closed_weekdays' => 'array',
         ];
     }
 
@@ -66,6 +69,14 @@ class Facility extends Model
     /**
      * Extra photos shown after the main photo in the card slideshow.
      */
+    /**
+     * Dates the facility is closed (public holidays, maintenance), earliest first.
+     */
+    public function holidays(): HasMany
+    {
+        return $this->hasMany(FacilityHoliday::class)->orderBy('starts_on');
+    }
+
     public function photos(): HasMany
     {
         return $this->hasMany(FacilityPhoto::class)->orderBy('sort_order')->orderBy('id');
@@ -130,6 +141,10 @@ class Facility extends Model
     {
         if (! $this->opens_at || ! $this->closes_at) {
             return null;
+        }
+
+        if ($this->isClosedOn(today())) {
+            return false;
         }
 
         return $this->isOpenAtMinute(self::minutesAfterMidnight(now()->format('H:i')));
@@ -198,7 +213,7 @@ class Facility extends Model
         }
 
         if ($this->isOpenAllDay()) {
-            return 'Open 24 hours';
+            return __('Open 24 hours');
         }
 
         return self::clockLabel(self::minutesAfterMidnight($this->opens_at), short: true)
@@ -214,17 +229,24 @@ class Facility extends Model
     public function walkInStatus(): array
     {
         if (! $this->is_available) {
-            return ['state' => 'closed', 'label' => 'Temporarily closed', 'open_label' => 'Temporarily closed', 'closed_label' => 'Temporarily closed'];
+            return ['state' => 'closed', 'label' => __('Temporarily closed'), 'open_label' => __('Temporarily closed'), 'closed_label' => __('Temporarily closed')];
+        }
+
+        // Just "Closed today": the reason (holiday, weekly closed day) is on the facility page
+        if ($this->isClosedOn(today())) {
+            $label = __('Closed today');
+
+            return ['state' => 'closed', 'label' => $label, 'open_label' => $label, 'closed_label' => $label];
         }
 
         if (! $this->opens_at || ! $this->closes_at) {
-            return ['state' => 'unknown', 'label' => 'Hours not listed', 'open_label' => 'Hours not listed', 'closed_label' => 'Hours not listed'];
+            return ['state' => 'unknown', 'label' => __('Hours not listed'), 'open_label' => __('Hours not listed'), 'closed_label' => __('Hours not listed')];
         }
 
         $openLabel = $this->isOpenAllDay()
-            ? 'Open 24 hours'
-            : 'Open · until '.self::clockLabel(self::minutesAfterMidnight($this->closes_at));
-        $closedLabel = 'Closed · opens '.self::clockLabel(self::minutesAfterMidnight($this->opens_at));
+            ? __('Open 24 hours')
+            : __('Open · until :time', ['time' => self::clockLabel(self::minutesAfterMidnight($this->closes_at))]);
+        $closedLabel = __('Closed · opens :time', ['time' => self::clockLabel(self::minutesAfterMidnight($this->opens_at))]);
         $isOpen = $this->isOpenNow();
 
         return [
@@ -233,6 +255,96 @@ class Facility extends Model
             'open_label' => $openLabel,
             'closed_label' => $closedLabel,
         ];
+    }
+
+    /**
+     * Days of the week the facility is closed every week, as ISO numbers (1 = Monday … 7 = Sunday).
+     *
+     * @return list<int>
+     */
+    public function closedWeekdays(): array
+    {
+        $days = array_map('intval', $this->closed_weekdays ?? []);
+        sort($days);
+
+        return array_values(array_unique($days));
+    }
+
+    /**
+     * Name of a day of the week in the current language, e.g. 5 → "Friday" (or "Jumaat").
+     */
+    public static function weekdayName(int $isoDay): string
+    {
+        return Carbon::now()->startOfWeek()->addDays($isoDay - 1)->translatedFormat('l');
+    }
+
+    /**
+     * The weekly closed days in words, e.g. "Friday, Saturday", or null when it opens every day.
+     */
+    public function closedWeekdayNames(): ?string
+    {
+        $names = array_map(fn (int $day) => self::weekdayName($day), $this->closedWeekdays());
+
+        return $names ? implode(', ', $names) : null;
+    }
+
+    /**
+     * Why the facility is closed on a date: the holiday's reason, "Closed every Friday",
+     * or null when it is open that day.
+     */
+    public function closureReasonOn(Carbon|string $date): ?string
+    {
+        $date = Carbon::parse($date)->startOfDay();
+
+        $holiday = $this->holidays->first(fn (FacilityHoliday $holiday) => $holiday->covers($date));
+
+        if ($holiday) {
+            return $holiday->label();
+        }
+
+        if (in_array($date->dayOfWeekIso, $this->closedWeekdays(), true)) {
+            return __('Closed every :day', ['day' => self::weekdayName($date->dayOfWeekIso)]);
+        }
+
+        return null;
+    }
+
+    /**
+     * Whether the facility is closed all day on a date (weekly closed day or holiday).
+     */
+    public function isClosedOn(Carbon|string $date): bool
+    {
+        return $this->closureReasonOn($date) !== null;
+    }
+
+    /**
+     * Holidays that have not ended yet, earliest first.
+     *
+     * @return Collection<int, FacilityHoliday>
+     */
+    public function upcomingHolidays(): Collection
+    {
+        $today = today()->toDateString();
+
+        return $this->holidays
+            ->filter(fn (FacilityHoliday $holiday) => $holiday->ends_on->toDateString() >= $today)
+            ->values();
+    }
+
+    /**
+     * Upcoming pending or approved bookings that fall on a closed day, for the admin's heads-up.
+     *
+     * @return Collection<int, Booking>
+     */
+    public function bookingsOnClosedDays(): Collection
+    {
+        return $this->bookings()
+            ->whereIn('status', Booking::ACTIVE_STATUSES)
+            ->whereDate('booking_date', '>=', today())
+            ->orderBy('booking_date')
+            ->get()
+            ->filter(fn (Booking $booking) => $this->isClosedOn($booking->booking_date))
+            ->values();
     }
 
     /**

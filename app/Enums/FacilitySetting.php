@@ -13,8 +13,8 @@ enum FacilitySetting: string
     public function label(): string
     {
         return match ($this) {
-            self::Indoor => 'Indoor',
-            self::Outdoor => 'Outdoor',
+            self::Indoor => __('Indoor'),
+            self::Outdoor => __('Outdoor'),
         };
     }
 }

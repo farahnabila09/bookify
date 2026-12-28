@@ -21,11 +21,21 @@ class WalkInSpaceController extends Controller
     private const MAX_FEATURED = 3;
 
     /**
+     * How many spaces get a quick-look card under the hero.
+     */
+    private const MAX_HERO_CARDS = 5;
+
+    /**
+     * Hero card icons, in the order the cards are shown.
+     */
+    private const HERO_ICON_ORDER = ['library', 'gym', 'pool', 'stadium', 'lounge', 'place'];
+
+    /**
      * The Walk-in Spaces page: places at UPSI that students use without booking.
      */
     public function __invoke(): View
     {
-        $spaces = Facility::walkIn()->orderBy('name')->get();
+        $spaces = Facility::walkIn()->with('holidays')->orderBy('name')->get();
 
         $featured = $spaces->where('is_featured', true)->take(self::MAX_FEATURED)->values();
 
@@ -35,13 +45,8 @@ class WalkInSpaceController extends Controller
             'spaces' => $spaces,
             'featured' => $featured,
             'categories' => $categories,
-            'groups' => $categories->filter(fn (array $category) => $category['count'] > 0)
-                ->map(fn (array $category) => [
-                    ...$category,
-                    'spaces' => $spaces->where('category', $category['name'])->values(),
-                ])
-                ->values(),
             'heroPhotos' => $this->heroPhotos($featured, $spaces),
+            'heroCards' => $this->heroCards($spaces),
             'openCount' => $spaces->filter(fn (Facility $space) => $space->walkInStatus()['state'] === 'open')->count(),
             'nowLabel' => now()->format('g:i A'),
             'nowMinute' => Facility::minutesAfterMidnight(now()->format('H:i')),
@@ -82,5 +87,40 @@ class WalkInSpaceController extends Controller
             ->take(2)
             ->map(fn (Facility $space) => ['url' => $space->image_url, 'alt' => $space->name.', '.$space->location])
             ->values();
+    }
+
+    /**
+     * Up to five quick-look cards under the hero: libraries first, then gym, pool, stadium and lounges.
+     *
+     * @param  Collection<int, Facility>  $spaces
+     * @return Collection<int, array{space: Facility, icon: string}>
+     */
+    private function heroCards(Collection $spaces): Collection
+    {
+        return $spaces
+            ->map(fn (Facility $space) => ['space' => $space, 'icon' => $this->heroIcon($space)])
+            ->sortBy([
+                fn (array $a, array $b) => array_search($a['icon'], self::HERO_ICON_ORDER) <=> array_search($b['icon'], self::HERO_ICON_ORDER),
+                fn (array $a, array $b) => strcmp($a['space']->name, $b['space']->name),
+            ])
+            ->take(self::MAX_HERO_CARDS)
+            ->values();
+    }
+
+    /**
+     * Which icon suits a space, judged from its name and category (English or Malay).
+     */
+    private function heroIcon(Facility $space): string
+    {
+        $text = Str::lower($space->name.' '.$space->category);
+
+        return match (true) {
+            Str::contains($text, ['library', 'perpustakaan']) => 'library',
+            Str::contains($text, ['gym', 'gim']) => 'gym',
+            Str::contains($text, ['pool', 'kolam', 'renang', 'swim']) => 'pool',
+            Str::contains($text, ['stadium']) => 'stadium',
+            Str::contains($text, ['lounge', 'study', 'rehat']) => 'lounge',
+            default => 'place',
+        };
     }
 }

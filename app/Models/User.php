@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\Language;
 use App\Enums\Theme;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -12,7 +13,7 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Facades\Storage;
 
-#[Fillable(['name', 'email', 'password', 'role', 'avatar', 'theme'])]
+#[Fillable(['name', 'email', 'password', 'role', 'avatar', 'theme', 'language'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
@@ -20,6 +21,7 @@ class User extends Authenticatable
 
     protected $attributes = [
         'theme' => 'light',
+        'language' => 'en',
     ];
 
     /**
@@ -33,6 +35,7 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'theme' => Theme::class,
+            'language' => Language::class,
         ];
     }
 
@@ -63,5 +66,21 @@ class User extends Authenticatable
     public function bookings(): HasMany
     {
         return $this->hasMany(Booking::class);
+    }
+
+    /**
+     * The user's pending or approved booking, at any facility, that overlaps the given time.
+     * A student may only hold one booking at a time.
+     */
+    public function bookingOverlapping(string $date, string $startTime, string $endTime): ?Booking
+    {
+        return $this->bookings()
+            ->with('facility')
+            ->whereDate('booking_date', $date)
+            ->whereIn('status', ['pending', 'approved'])
+            ->where('start_time', '<', $endTime)
+            ->where('end_time', '>', $startTime)
+            ->orderBy('start_time')
+            ->first();
     }
 }

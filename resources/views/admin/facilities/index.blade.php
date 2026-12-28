@@ -22,15 +22,17 @@
 @endsection
 
 @section('content')
-    <header class="page-hero">
-        <span class="label">Admin · Facility Management</span>
-        <h1>Facilities</h1>
-        <p>Add, edit and remove the facilities that students can book.</p>
-    </header>
+    @include('partials.admin-hero', [
+        'label' => 'Admin · Facility Management',
+        'title' => 'Facilities',
+        'gold' => 'Manage every bookable space',
+        'text' => 'Add, edit and remove the facilities that students can book.',
+    ])
+
 
     <main class="page">
         @if (session('success'))
-            <div class="alert success">✔ {{ session('success') }}</div>
+            <div class="alert success">{{ session('success') }}</div>
         @endif
 
         <div class="card" style="margin-bottom: 18px;">
@@ -60,7 +62,7 @@
                                 @if ($facility->image_url)
                                     <img src="{{ $facility->image_url }}" alt="{{ $facility->name }}" class="thumb">
                                 @else
-                                    <div class="thumb">🏛️</div>
+                                    <div class="thumb"><x-icon name="building" stroke-width="1.15" /></div>
                                 @endif
                             </td>
                             <td>
@@ -119,4 +121,5 @@
             });
         });
     </script>
+@include('partials.admin-glass')
 @endsection

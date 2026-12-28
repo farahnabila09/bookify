@@ -65,7 +65,7 @@ class FacilityCampusAndWalkInTest extends TestCase
             ->assertSee('Walk-in Spaces')
             ->assertSee('Student Lounge')
             ->assertSee('No booking needed')
-            ->assertSee('Kampus Lama KSAJS')
+            ->assertSeeInOrder(['KSAJS', 'Kampus Lama'])
             ->assertDontSee('Gelanggang Badminton A1');
     }
 

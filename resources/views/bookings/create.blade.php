@@ -1,11 +1,11 @@
 
 <!DOCTYPE html>
-<html lang="en">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <title>Book Facility | BOOKIFY</title>
+    <title>{{ __('Book Facility') }} | BOOKIFY</title>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -57,7 +57,9 @@
             display: inline-block;
             margin-bottom: 25px;
             color: var(--primary);
-            text-decoration: none;
+            text-decoration: underline;
+            text-decoration-thickness: 2px;
+            text-underline-offset: 5px;
             font-weight: 700;
             font-size: 14px;
         }
@@ -229,6 +231,11 @@
             font-size: 11px;
         }
 
+        .closed-days-hint {
+            color: #9f1f1f;
+            font-weight: 600;
+        }
+
         /* ERROR MESSAGES */
 
         .error {
@@ -351,8 +358,217 @@
             color: var(--muted);
             cursor: not-allowed;
         }
+        /* "Time clash" pop-up: the student already has a booking at this time */
+        .clash-backdrop {
+            position: fixed;
+            inset: 0;
+            z-index: 1000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            background: rgba(12, 39, 80, 0.45);
+            animation: clashFade 0.2s ease-out;
+        }
+
+        .clash-backdrop[hidden] { display: none; }
+
+        .clash-modal {
+            width: 100%;
+            max-width: 480px;
+            max-height: calc(100vh - 40px);
+            overflow-y: auto;
+            background: var(--white);
+            border-radius: 16px;
+            box-shadow: 0 20px 50px rgba(12, 39, 80, 0.3);
+            animation: clashPop 0.25s ease-out;
+        }
+
+        .clash-head {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding: 20px 24px;
+            background: #b3261e;
+            color: #fff;
+        }
+
+        .clash-head svg { width: 34px; height: 34px; flex: none; }
+        .clash-head h2 { font-family: 'Source Serif 4', serif; font-size: 20px; }
+        .clash-head span { font-size: 13px; opacity: 0.92; }
+
+        .clash-body {
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+            padding: 22px 24px 24px;
+        }
+
+        .clash-body > p { color: #3f4d66; font-size: 14px; line-height: 1.6; }
+        .clash-body > p strong { color: var(--ink); }
+
+        .clash-timeline { display: flex; flex-direction: column; gap: 10px; }
+
+        .clash-row {
+            display: grid;
+            grid-template-columns: 130px 1fr;
+            align-items: center;
+        }
+
+        .clash-row-label { font-size: 13px; font-weight: 600; line-height: 1.35; }
+        .clash-row-label small { display: block; color: var(--muted); font-size: 12px; font-weight: 400; }
+
+        .clash-track {
+            position: relative;
+            height: 28px;
+            background: #eef2f8;
+            border-radius: 6px;
+        }
+
+        .clash-ticks { position: relative; height: 16px; }
+
+        .clash-ticks span {
+            position: absolute;
+            transform: translateX(-50%);
+            color: var(--muted);
+            font-size: 11px;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+        .clash-ticks span:first-child { transform: none; }
+        .clash-ticks span:last-child { transform: translateX(-100%); }
+
+        .clash-bar {
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            border-radius: 6px;
+            background: var(--primary);
+            color: #fff;
+            font-size: 11px;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+        .clash-bar.is-new {
+            background: #e8eef8;
+            border: 2px dashed var(--primary);
+            color: var(--primary);
+        }
+
+        .clash-row-label.is-overlap { color: #b3261e; font-size: 12px; font-weight: 700; }
+        .clash-track.is-overlap { height: 10px; background: none; }
+        .clash-track.is-overlap .clash-bar { background: #b3261e; border-radius: 4px; }
+
+        .clash-tip { color: var(--muted); font-size: 13px; }
+        .clash-tip strong { color: var(--ink); }
+
+        .clash-actions { display: flex; gap: 10px; }
+
+        .clash-actions > * {
+            flex: 1;
+            padding: 12px;
+            border-radius: 9px;
+            font-family: inherit;
+            font-size: 14px;
+            font-weight: 700;
+            text-align: center;
+            text-decoration: none;
+            cursor: pointer;
+        }
+
+        .clash-secondary { border: 1px solid var(--line); background: var(--white); color: var(--primary); }
+        .clash-secondary:hover { background: var(--bg); }
+        .clash-primary { border: none; background: var(--primary); color: #fff; }
+        .clash-primary:hover { background: var(--primary-dark); }
+
+        .clash-modal :focus-visible { outline: 3px solid #f5c542; outline-offset: 2px; }
+
+        select.is-clash { border-color: #b3261e; box-shadow: 0 0 0 3px rgba(179, 38, 30, 0.15); }
+
+        @keyframes clashFade { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes clashPop { from { opacity: 0; transform: translateY(12px) scale(0.97); } to { opacity: 1; transform: none; } }
+
+        @media (prefers-reduced-motion: reduce) {
+            .clash-backdrop, .clash-modal { animation: none; }
+        }
+
+        @media (max-width: 520px) {
+            .clash-row { grid-template-columns: 100px 1fr; }
+            .clash-actions { flex-direction: column; }
+        }
+    </style>
+    @include('partials.popup-theme')
+
+    <style>
+        /*
+         * Clear glass booking form (same look as My Bookings and Profile), with the
+         * campus photo behind the page a little clearer so the glass shows.
+         * "html body" plus a parent wins over the shared dark-mode colours.
+         */
+        html body .site-bg.site-bg::after {
+            background: linear-gradient(180deg, rgba(245, 248, 253, .35) 0%, rgba(245, 248, 253, .55) 45%, rgba(245, 248, 253, .72) 100%);
+        }
+
+        html body .page .form-card {
+            background: rgba(255, 255, 255, .58);
+            border-color: rgba(255, 255, 255, .75);
+            -webkit-backdrop-filter: blur(22px) saturate(1.4);
+            backdrop-filter: blur(22px) saturate(1.4);
+            box-shadow: 0 10px 30px rgba(12, 39, 80, .16), inset 0 1px 0 rgba(255, 255, 255, .8);
+        }
+
+        html body .page .form-card input,
+        html body .page .form-card select,
+        html body .page .form-card textarea {
+            background: rgba(255, 255, 255, .55);
+            border-color: rgba(255, 255, 255, .9);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, .9), 0 4px 14px rgba(12, 39, 80, .08);
+        }
+
+        html body .page .form-card input[readonly] { background: rgba(255, 255, 255, .32); }
+        html body .page .form-card .booking-rules { background: rgba(238, 244, 252, .6); border-color: rgba(255, 255, 255, .8); }
+        html body .page .form-card select.is-clash { border-color: #b3261e; box-shadow: 0 0 0 3px rgba(179, 38, 30, .15); }
+
+        @auth
+            @if (auth()->user()->prefersDarkMode())
+                /* Navy-to-gold veil thin enough for the campus photo to show through the glass */
+                html body .site-bg.site-bg.site-bg.site-bg::after {
+                    background: linear-gradient(110deg, rgba(10, 23, 54, .84) 0%, rgba(19, 35, 74, .80) 40%, rgba(52, 58, 82, .74) 72%, rgba(138, 106, 48, .74) 100%);
+                }
+
+                html body .page .form-card {
+                    background: linear-gradient(135deg, rgba(255, 255, 255, .16) 0%, rgba(255, 255, 255, .06) 100%);
+                    border-color: rgba(255, 255, 255, .34);
+                    box-shadow: 0 10px 30px rgba(12, 39, 80, .16), inset 0 1px 0 rgba(255, 255, 255, .28);
+                }
+
+                html body .page .form-card input,
+                html body .page .form-card select,
+                html body .page .form-card textarea {
+                    background: rgba(255, 255, 255, .10) !important;
+                    border-color: rgba(255, 255, 255, .34) !important;
+                    color: #ffffff !important;
+                    color-scheme: dark;
+                    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18) !important;
+                }
+
+                html body main.page .form-card input[readonly] { background: rgba(255, 255, 255, .05) !important; color: #c3cde0 !important; }
+                html body .page .form-card select option { background: #16213a; color: #e2e9f7; }
+                html body .page .form-card input::placeholder,
+                html body .page .form-card textarea::placeholder { color: #d3ddf0; }
+                html body .page .form-card .booking-rules { background: rgba(255, 255, 255, .08); border-color: rgba(255, 255, 255, .22); color: #e2e9f7; }
+                html body main.page .form-card select.is-clash { border-color: #ff8f8f !important; box-shadow: 0 0 0 3px rgba(255, 107, 107, .25) !important; }
+            @endif
+        @endauth
     </style>
 </head>
+
 
 <body>
 
@@ -364,15 +580,14 @@
 
         <!-- BACK BUTTON -->
 
-        <a class="back" href="{{ route('facilities.show', $facility) }}">
-            ← Back to Facility
+        <a class="back" href="{{ route('facilities.show', $facility) }}" aria-label="{{ __('Back to :name', ['name' => $facility->name]) }}">
+            {{ __('← Back') }}
         </a>
 
-        <h1>Request a Booking</h1>
+        <h1>{{ __('Request a Booking') }}</h1>
 
         <p class="subtitle">
-            Complete the form below to submit your facility booking request.
-            Please make sure all information is correct.
+            {{ __('Complete the form below to submit your facility booking request. Please make sure all information is correct.') }}
         </p>
 
         <div class="booking-layout">
@@ -385,25 +600,25 @@
                     <img class="facility-photo" src="{{ $facility->image_url }}" alt="{{ $facility->name }}">
                 @else
                     <div class="facility-icon">
-                        🏢
+                        <x-icon name="building" stroke-width="1.15" />
                     </div>
                 @endif
 
-                <small>SELECTED FACILITY</small>
+                <small>{{ __('SELECTED FACILITY') }}</small>
 
                 <strong>
                     {{ $facility->name }}
                 </strong>
 
                 <p class="facility-location">
-                    📍 {{ $facility->location }}
+                    <x-icon name="pin" /> {{ $facility->location }}
                 </p>
 
                 <div class="facility-capacity">
-                    👥 Capacity:
+                    <x-icon name="users" /> {{ __('Capacity') }}:
                     {{ $facility->capacity
-                        ? $facility->capacity . ' people'
-                        : 'Not specified' }}
+                        ? __(':count people', ['count' => $facility->capacity])
+                        : __('Not specified') }}
                 </div>
 
             </aside>
@@ -417,30 +632,33 @@
                 @csrf
 
                 <h2 class="form-heading">
-                    Booking Information
+                    {{ __('Booking Information') }}
                 </h2>
 
                 <p class="form-description">
-                    Enter your personal information and preferred booking schedule.
+                    {{ __('Enter your personal information and preferred booking schedule.') }}
                 </p>
 
                 <div class="booking-rules" role="note">
-                    <strong>Before you book:</strong>
+                    <strong>{{ __('Before you book:') }}</strong>
                     <ul>
-                        <li>Bookings must be made at least {{ \App\Models\Booking::MIN_NOTICE_HOURS }} hours before the start time.</li>
-                        <li>An admin decides within 24 hours of your request (or before the start time, if sooner).</li>
-                        <li>If no decision is made in time, the request expires and is not confirmed.</li>
+                        <li>{{ __('Bookings must be made at least :hours hours before the start time.', ['hours' => \App\Models\Booking::MIN_NOTICE_HOURS]) }}</li>
+                        <li>{{ __('An admin decides within 24 hours of your request (or before the start time, if sooner).') }}</li>
+                        <li>{{ __('If no decision is made in time, the request expires and is not confirmed.') }}</li>
                     </ul>
                 </div>
 
-                @if ($errors->any())
+                {{-- The time clash is shown in its own pop-up, so it is left out of this list --}}
+                @php($formErrors = session('booking_clash') ? collect($errors->getBag('default')->getMessages())->except('booking_clash')->flatten() : collect($errors->all()))
+
+                @if ($formErrors->isNotEmpty())
 
                     <div class="error-box">
 
-                        <strong>Please check your information:</strong>
+                        <strong>{{ __('Please check your information:') }}</strong>
 
                         <ul>
-                            @foreach ($errors->all() as $error)
+                            @foreach ($formErrors as $error)
                                 <li>{{ $error }}</li>
                             @endforeach
                         </ul>
@@ -456,7 +674,7 @@
                     <div class="field full">
 
                         <label for="requester_name">
-                            Full Name
+                            {{ __('Full Name') }}
                         </label>
 
                         <input
@@ -465,7 +683,7 @@
                             name="requester_name"
                             value="{{ auth()->user()->name }}"
                             readonly
-                            placeholder="Enter your full name"
+                            placeholder="{{ __('Enter your full name') }}"
                             maxlength="255"
                             autocomplete="name"
                             required
@@ -482,7 +700,7 @@
                     <div class="field full">
 
                         <label for="requester_email">
-                            Email Address
+                            {{ __('Email Address') }}
                         </label>
 
                         <input
@@ -508,7 +726,7 @@
                     <div class="field full">
 
                         <label for="booking_date">
-                            Booking Date
+                            {{ __('Booking Date') }}
                         </label>
 
                         <input
@@ -521,8 +739,18 @@
                         >
 
                         <span class="hint" id="bookingDateText">
-                            Click the box to choose a date from the calendar.
+                            {{ __('Click the box to choose a date from the calendar.') }}
                         </span>
+
+                        @if ($facility->closedWeekdayNames() || $facility->upcomingHolidays()->isNotEmpty())
+                            <span class="hint closed-days-hint">
+                                {{ __('Closed:') }}
+                                {{ collect([
+                                    $facility->closedWeekdayNames() ? __('every :days', ['days' => $facility->closedWeekdayNames()]) : null,
+                                    ...$facility->upcomingHolidays()->take(3)->map(fn ($holiday) => $holiday->dateRange().' ('.$holiday->label().')'),
+                                ])->filter()->implode(' · ') }}
+                            </span>
+                        @endif
 
                         @error('booking_date')
                             <p class="error">{{ $message }}</p>
@@ -535,13 +763,13 @@
                     <div class="field">
 
                         <label for="start_time">
-                            Start Time
+                            {{ __('Start Time') }}
                         </label>
 
                         <select id="start_time" name="start_time" required>
 
                             <option value="">
-                                Select start time
+                                {{ __('Select start time') }}
                             </option>
 
                             @foreach (['08:00','09:00','10:00','11:00','12:00','14:00','15:00','16:00','17:00'] as $time)
@@ -568,13 +796,13 @@
                     <div class="field">
 
                         <label for="end_time">
-                            End Time
+                            {{ __('End Time') }}
                         </label>
 
                         <select id="end_time" name="end_time" required>
 
                             <option value="">
-                                Select end time
+                                {{ __('Select end time') }}
                             </option>
 
                             @foreach (['09:00','10:00','11:00','12:00','13:00','15:00','16:00','17:00','18:00'] as $time)
@@ -601,13 +829,13 @@
                     <div class="field full">
 
                         <label for="purpose">
-                            Purpose of Booking
+                            {{ __('Purpose of Booking') }}
                         </label>
 
                         <select id="purpose" name="purpose" required>
 
                             <option value="">
-                                Choose a purpose
+                                {{ __('Choose a purpose') }}
                             </option>
 
                             @foreach (['Study group', 'Club meeting', 'Practice', 'Presentation', 'Workshop', 'Other'] as $purpose)
@@ -616,7 +844,7 @@
                                     value="{{ $purpose }}"
                                     @selected(old('purpose') === $purpose)
                                 >
-                                    {{ $purpose }}
+                                    {{ __($purpose) }}
                                 </option>
 
                             @endforeach
@@ -634,12 +862,11 @@
                 <!-- SUBMIT -->
 
                 <button class="submit-btn" type="submit">
-                    Submit Booking Request →
+                    {{ __('Submit Booking Request →') }}
                 </button>
 
                 <p class="note">
-                    Your request will be recorded as pending until it is reviewed.
-                    Submitting a request does not confirm the booking. Pending requests with no decision within 24 hours expire automatically.
+                    {{ __('Your request will be recorded as pending until it is reviewed. Submitting a request does not confirm the booking. Pending requests with no decision within 24 hours expire automatically.') }}
                 </p>
 
             </form>
@@ -648,8 +875,67 @@
 
     </main>
 
+    @if (is_array($clash = session('booking_clash')))
+        <div class="clash-backdrop bk-backdrop" id="clashModal" role="dialog" aria-modal="true" aria-labelledby="clashTitle" aria-describedby="clashText">
+            <div class="bk-frame is-wide">
+                @include('partials.popup-decor')
+                <div class="clash-modal bk-inner is-form">
+                    @include('partials.popup-icon', ['icon' => 'clock-alert', 'tone' => 'red'])
+                    <h2 id="clashTitle" class="bk-title">{{ __('Time clash') }}<small>{{ $clash['date'] }}</small></h2>
+                    <span class="bk-line" aria-hidden="true"></span>
+
+                    <div class="bk-info is-warn">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 7v6M12 16.5h.01"/></svg>
+                        <p id="clashText">{!! __('You already have a booking at this time. A student can only have <strong>one booking at a time</strong>.') !!}</p>
+                    </div>
+
+                    <div class="clash-timeline" role="img" aria-label="{{ __('Your booking: :facility, :time. New request: :new_facility, :new_time.', \Illuminate\Support\Arr::only($clash, ['facility', 'time', 'new_facility', 'new_time'])) }}">
+
+                        <div class="clash-row" aria-hidden="true">
+                            <span></span>
+                            <div class="clash-ticks">
+                                @foreach ($clash['ticks'] as $tick)
+                                    <span style="left: {{ $tick['left'] }}%">{{ $tick['label'] }}</span>
+                                @endforeach
+                            </div>
+                        </div>
+
+                        <div class="clash-row" aria-hidden="true">
+                            <span class="clash-row-label">{{ __('Your booking') }}<small>{{ $clash['facility'] }} · {{ $clash['status'] }}</small></span>
+                            <div class="clash-track">
+                                <div class="clash-bar bk-bar bk-bar-navy" style="left: {{ $clash['existing']['left'] }}%; width: {{ $clash['existing']['width'] }}%">{{ $clash['time'] }}</div>
+                            </div>
+                        </div>
+
+                        <div class="clash-row" aria-hidden="true">
+                            <span class="clash-row-label">{{ __('New request') }}<small>{{ $clash['new_facility'] }}</small></span>
+                            <div class="clash-track">
+                                <div class="clash-bar bk-bar is-new" style="left: {{ $clash['requested']['left'] }}%; width: {{ $clash['requested']['width'] }}%">{{ $clash['new_time'] }}</div>
+                            </div>
+                        </div>
+
+                        <div class="clash-row" aria-hidden="true">
+                            <span class="clash-row-label is-overlap bk-overlap">{{ __('Overlap') }}</span>
+                            <div class="clash-track is-overlap">
+                                <div class="clash-bar bk-bar" style="left: {{ $clash['overlap']['left'] }}%; width: {{ $clash['overlap']['width'] }}%"></div>
+                            </div>
+                        </div>
+
+                    </div>
+
+                    <p class="clash-tip bk-sub">{!! __('Tip: you are free from <strong>:time</strong> onwards.', ['time' => e($clash['free_from'])]) !!}</p>
+
+                    <div class="clash-actions bk-btns">
+                        <a href="{{ route('bookings.index') }}" class="clash-secondary bk-btn2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18M8 14h2M14 14h2M8 17h2"/></svg>{{ __('View My Bookings') }}</a>
+                        <button type="button" class="clash-primary bk-btn1" id="clashChangeTime"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 7v5l3 2"/></svg>{{ __('Change my time') }}</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    @endif
+
     <footer>
-        BOOKIFY · Smart Web-Based Facility Booking System in UPSI
+        {{ __('BOOKIFY · Smart Web-Based Facility Booking System in UPSI') }}
     </footer>
 
     <script>
@@ -667,6 +953,24 @@
             }
 
             const defaultText = dateText.textContent.trim();
+            // Days the admin closed this facility; the server checks again on submit
+            const closures = {{ \Illuminate\Support\Js::from([
+                'weekdays' => array_map(fn (int $day) => [
+                    'day' => $day % 7,
+                    'reason' => __('Closed every :day', ['day' => \App\Models\Facility::weekdayName($day)]),
+                ], $facility->closedWeekdays()),
+                'holidays' => $facility->upcomingHolidays()->map(fn ($holiday) => [
+                    'from' => $holiday->starts_on->toDateString(),
+                    'to' => $holiday->ends_on->toDateString(),
+                    'reason' => $holiday->label(),
+                ])->values(),
+            ]) }};
+            const textFor = {{ \Illuminate\Support\Js::from([
+                'closed' => __('This facility is closed on this date (:reason). Please choose another date.'),
+                'passed' => __('This date has already passed. Please choose today or a later date.'),
+                'chosen' => __('Chosen date: :date'),
+                'locale' => app()->getLocale() === 'ms' ? 'ms-MY' : 'en-GB',
+            ]) }};
 
             dateInput.addEventListener('click', function () {
                 if (typeof dateInput.showPicker === 'function') {
@@ -687,24 +991,86 @@
 
                 const chosen = new Date(dateInput.value + 'T00:00:00');
 
+                dateInput.setCustomValidity('');
+
                 if (dateInput.min && dateInput.value < dateInput.min) {
-                    dateText.textContent = 'This date has already passed. Please choose today or a later date.';
+                    dateText.textContent = textFor.passed;
                     dateText.style.color = 'var(--red)';
                     return;
                 }
 
-                dateText.textContent = 'Chosen date: ' + chosen.toLocaleDateString('en-GB', {
+                const holiday = closures.holidays.find(item => dateInput.value >= item.from && dateInput.value <= item.to);
+                const weekday = closures.weekdays.find(item => item.day === chosen.getDay());
+                const closedReason = holiday ? holiday.reason : (weekday ? weekday.reason : null);
+
+                if (closedReason) {
+                    const message = textFor.closed.replace(':reason', closedReason);
+                    dateText.textContent = message;
+                    dateText.style.color = 'var(--red)';
+                    dateInput.setCustomValidity(message);
+                    return;
+                }
+
+                dateText.textContent = textFor.chosen.replace(':date', chosen.toLocaleDateString(textFor.locale, {
                     weekday: 'long',
                     day: 'numeric',
                     month: 'long',
                     year: 'numeric',
-                });
+                }));
                 dateText.style.color = 'var(--primary)';
             }
 
             dateInput.addEventListener('change', showChosenDate);
             dateInput.addEventListener('input', showChosenDate);
             showChosenDate();
+        })();
+    </script>
+
+    <script>
+        /*
+         * "Time clash" pop-up: closing it puts the student back on the start time,
+         * with everything they typed still in the form.
+         */
+        (function () {
+            const modal = document.getElementById('clashModal');
+
+            if (!modal) {
+                return;
+            }
+
+            const changeButton = document.getElementById('clashChangeTime');
+            const timeFields = ['start_time', 'end_time'].map(id => document.getElementById(id)).filter(Boolean);
+
+            function closeModal() {
+                window.BookifyPopup.hide(modal, () => {
+                    modal.hidden = true;
+                    timeFields.forEach(field => field.classList.add('is-clash'));
+
+                    if (timeFields[0]) {
+                        timeFields[0].focus();
+                    }
+                });
+            }
+
+            timeFields.forEach(field => field.addEventListener('change', () => {
+                timeFields.forEach(item => item.classList.remove('is-clash'));
+            }));
+
+            changeButton.addEventListener('click', closeModal);
+            modal.addEventListener('click', event => {
+                if (event.target === modal) {
+                    closeModal();
+                }
+            });
+            modal.addEventListener('keydown', event => {
+                if (event.key === 'Escape') {
+                    closeModal();
+                }
+            });
+
+            changeButton.focus();
+            window.BookifyPopup.play('warning');
+
         })();
     </script>
 

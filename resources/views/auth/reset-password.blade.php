@@ -3,14 +3,14 @@
 @section('title', 'Reset Password')
 
 @section('content')
-    <span class="eyebrow">🔐 New password</span>
+    <span class="eyebrow"><x-icon name="lock" /> New password</span>
     <h1>Set a new password</h1>
     <p class="subtitle">Choose a strong password with at least 8 characters.</p>
 
     @if ($errors->any())
         <div class="alert error">
             @foreach ($errors->all() as $error)
-                <p>⚠ {{ $error }}</p>
+                <p><x-icon name="alert" /> {{ $error }}</p>
             @endforeach
         </div>
     @endif
@@ -22,7 +22,7 @@
         <div class="field">
             <div class="field-head"><label for="email">Email address</label></div>
             <div class="input">
-                <span class="lead-icon">✉</span>
+                <span class="lead-icon"><x-icon name="mail" /></span>
                 <input
                     id="email"
                     type="email"
@@ -38,7 +38,7 @@
         <div class="field">
             <div class="field-head"><label for="password">New password</label></div>
             <div class="input">
-                <span class="lead-icon">🔑</span>
+                <span class="lead-icon"><x-icon name="key" /></span>
                 <input
                     id="password"
                     type="password"
@@ -57,7 +57,7 @@
         <div class="field">
             <div class="field-head"><label for="password_confirmation">Confirm new password</label></div>
             <div class="input">
-                <span class="lead-icon">🔑</span>
+                <span class="lead-icon"><x-icon name="key" /></span>
                 <input
                     id="password_confirmation"
                     type="password"
@@ -73,5 +73,5 @@
         <button class="btn" type="submit">Reset password</button>
     </form>
 
-    <p class="help"><a href="{{ route('login') }}" class="link">← Back to log in</a></p>
+    <p class="help"><a href="{{ route('login') }}" class="link back-link" aria-label="Back to log in">← Back</a></p>
 @endsection

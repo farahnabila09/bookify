@@ -41,10 +41,23 @@ class BookingStatusUpdated extends Notification
 
         if ($isApproved) {
             $message->line("Good news! Your booking for {$facilityName} has been approved.");
+
+            if ($booking->key_collection) {
+                $message->line('Collect the key: '.$booking->key_collection);
+            }
         } else {
             $message->error()
-                ->line("Sorry, your booking for {$facilityName} was not approved.")
-                ->line('The facility may not be available at that time. You are welcome to submit a new booking for another time.');
+                ->line("Sorry, your booking for {$facilityName} was not approved.");
+
+            if ($booking->rejection_reason) {
+                $message->line('Reason: '.$booking->rejection_reason.'.');
+            }
+
+            if ($booking->rejection_note) {
+                $message->line('Note from the admin: '.$booking->rejection_note);
+            }
+
+            $message->line('You are welcome to submit a new booking for another date or facility.');
         }
 
         return $message

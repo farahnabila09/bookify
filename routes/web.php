@@ -2,7 +2,7 @@
 
 use App\Http\Controllers\Admin\FacilityController as AdminFacilityController;
 use App\Http\Controllers\Admin\FacilityStatisticsController;
-use App\Http\Controllers\Admin\UserController as AdminUserController;
+use App\Http\Controllers\Admin\PendingCountController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BookingController;
 use App\Http\Controllers\PasswordResetController;
@@ -47,28 +47,35 @@ Route::middleware('guest')->group(function () {
 Route::post('/logout', [AuthController::class, 'logout'])
     ->name('logout');
 
+// Public pages: anyone can browse facilities without logging in
+// Homepage: facilities that need a booking
+// Guests also see a welcome section with the campus photo and two walk-in space photos.
+Route::get('/', function () {
+    $facilities = Facility::bookable()->with(['photos', 'holidays'])->orderBy('name')->get();
+
+    $walkInPhotos = auth()->guest()
+        ? Facility::walkIn()->with('photos')->orderBy('name')->get()->filter(fn (Facility $space) => $space->image_url)->take(2)
+        : collect();
+
+    return view('home', compact('facilities', 'walkInPhotos'));
+})->name('home');
+
+// Walk-in spaces: places that need no booking (library, lounges, surau…)
+Route::get('/walk-in-spaces', WalkInSpaceController::class)
+    ->name('facilities.walk-in');
+
+// Old address of the walk-in page
+Route::permanentRedirect('/other-facilities', '/walk-in-spaces');
+
+// Facility details
+Route::get('/facilities/{facility}', function (Facility $facility) {
+    return view('facilities.show', compact('facility'));
+})->name('facilities.show');
+
 // Pages for logged-in users only (guests are sent to the login page)
 Route::middleware('auth')->group(function () {
-    // Homepage: facilities that need a booking
-    Route::get('/', function () {
-        $facilities = Facility::bookable()->with('photos')->orderBy('name')->get();
-
-        return view('home', compact('facilities'));
-    })->name('home');
-
-    // Walk-in spaces: places that need no booking (library, lounges, surau…)
-    Route::get('/walk-in-spaces', WalkInSpaceController::class)
-        ->name('facilities.walk-in');
-
-    // Old address of the walk-in page
-    Route::permanentRedirect('/other-facilities', '/walk-in-spaces');
-
-    // Facility details
-    Route::get('/facilities/{facility}', function (Facility $facility) {
-        return view('facilities.show', compact('facility'));
-    })->name('facilities.show');
-
-    // Booking and My Bookings (students only - admins cannot book)
+    // Booking and My Bookings (students only - admins cannot book).
+    // A guest who clicks "Book" is sent to the login page and comes back here afterwards.
     Route::middleware('student')->group(function () {
         Route::get('/facilities/{facility}/book', [BookingController::class, 'create'])
             ->name('bookings.create');
@@ -81,6 +88,10 @@ Route::middleware('auth')->group(function () {
 
         Route::patch('/bookings/{booking}/cancel', [BookingController::class, 'cancel'])
             ->name('bookings.cancel');
+
+        // Printable proof that an approved booking is real (print or save as PDF)
+        Route::get('/bookings/{booking}/proof', [BookingController::class, 'proof'])
+            ->name('bookings.proof');
     });
 
     // Profile
@@ -101,6 +112,9 @@ Route::middleware('auth')->group(function () {
 
     Route::patch('/profile/theme', [ProfileController::class, 'updateTheme'])
         ->name('profile.theme');
+
+    Route::patch('/profile/language', [ProfileController::class, 'updateLanguage'])
+        ->name('profile.language');
 });
 
 // Pages for admins only
@@ -112,6 +126,10 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     Route::patch('/bookings/{booking}/status', [BookingController::class, 'updateStatus'])
         ->name('bookings.update');
 
+    // Number of pending requests, polled by the menu so its red count updates without a refresh
+    Route::get('/pending-count', PendingCountController::class)
+        ->name('pending-count');
+
     // Facility management (CRUD)
     Route::get('/facilities/{facility}/delete', [AdminFacilityController::class, 'confirmDelete'])
         ->name('facilities.delete');
@@ -119,11 +137,10 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     Route::resource('facilities', AdminFacilityController::class)
         ->except('show');
 
-    // Registered users
-    Route::get('/users', [AdminUserController::class, 'index'])
-        ->name('users.index');
-
-    // Most booked facilities (statistics, separate from approving bookings)
-    Route::get('/statistics', FacilityStatisticsController::class)
+    // Statistics & Users: one page with two tabs (separate from approving bookings)
+    Route::get('/statistics', [FacilityStatisticsController::class, 'statistics'])
         ->name('statistics');
+
+    Route::get('/users', [FacilityStatisticsController::class, 'users'])
+        ->name('users.index');
 });

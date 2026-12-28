@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\Language;
 use App\Enums\Theme;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -44,7 +45,7 @@ class ProfileController extends Controller
         $request->user()->update(['name' => $validated['name']]);
 
         return redirect()->route('profile.edit')
-            ->with('profile_status', 'Your profile has been updated.');
+            ->with('profile_status', __('Your profile has been updated.'));
     }
 
     /**
@@ -56,8 +57,8 @@ class ProfileController extends Controller
             'current_password' => 'required|current_password',
             'password' => ['required', 'confirmed', 'different:current_password', Password::min(8)],
         ], [
-            'current_password.current_password' => 'Your current password is incorrect.',
-            'password.different' => 'Your new password must be different from your current password.',
+            'current_password.current_password' => __('Your current password is incorrect.'),
+            'password.different' => __('Your new password must be different from your current password.'),
         ]);
 
         $request->user()->update([
@@ -65,7 +66,7 @@ class ProfileController extends Controller
         ]);
 
         return redirect()->route('profile.edit')
-            ->with('password_status', 'Your password has been changed.');
+            ->with('password_status', __('Your password has been changed.'));
     }
 
     /**
@@ -76,9 +77,9 @@ class ProfileController extends Controller
         $request->validateWithBag('photo', [
             'avatar' => 'required|image|mimes:jpg,jpeg,png,webp|max:2048',
         ], [
-            'avatar.required' => 'Please choose a photo to upload.',
-            'avatar.image' => 'The profile photo must be an image.',
-            'avatar.max' => 'The profile photo may not be larger than 2 MB.',
+            'avatar.required' => __('Please choose a photo to upload.'),
+            'avatar.image' => __('The profile photo must be an image.'),
+            'avatar.max' => __('The profile photo may not be larger than 2 MB.'),
         ]);
 
         $user = $request->user();
@@ -87,7 +88,7 @@ class ProfileController extends Controller
         $user->update(['avatar' => $request->file('avatar')->store('avatars', 'public')]);
 
         return redirect()->route('profile.edit')
-            ->with('photo_status', 'Your profile photo has been updated.');
+            ->with('photo_status', __('Your profile photo has been updated.'));
     }
 
     /**
@@ -101,7 +102,7 @@ class ProfileController extends Controller
         $user->update(['avatar' => null]);
 
         return redirect()->route('profile.edit')
-            ->with('photo_status', 'Your profile photo has been removed.');
+            ->with('photo_status', __('Your profile photo has been removed.'));
     }
 
     /**
@@ -116,7 +117,27 @@ class ProfileController extends Controller
         $request->user()->update(['theme' => $validated['theme']]);
 
         return redirect()->route('profile.edit')
-            ->with('theme_status', Theme::from($validated['theme'])->label().' is now on.');
+            ->with('theme_status', __(':mode is now on.', ['mode' => __(Theme::from($validated['theme'])->label())]));
+    }
+
+    /**
+     * Save the language the pages are shown in (English or Malay).
+     */
+    public function updateLanguage(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'language' => ['required', Rule::enum(Language::class)],
+        ]);
+
+        $language = Language::from($validated['language']);
+
+        $request->user()->update(['language' => $language]);
+
+        // Say it in the language just chosen
+        app()->setLocale($language->value);
+
+        return redirect()->route('profile.edit')
+            ->with('language_status', __('The pages are now in :language.', ['language' => $language->label()]));
     }
 
     private function deleteAvatar(?string $path): void

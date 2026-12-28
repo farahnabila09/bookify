@@ -27,10 +27,13 @@ class AuthController extends Controller
             $request->session()->regenerate();
 
             if (Auth::user()->role === 'admin') {
+                $request->session()->forget('url.intended');
+
                 return redirect()->route('admin.bookings');
             }
 
-            return redirect()->route('home');
+            // Back to the page that asked for a login (e.g. the booking form), else the homepage
+            return redirect()->intended(route('home'));
         }
 
         return back()->withErrors([

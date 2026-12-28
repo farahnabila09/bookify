@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Booking;
 use App\Models\Facility;
+use App\Models\User;
 use Illuminate\Support\Collection;
 use Illuminate\View\View;
 
@@ -16,21 +17,45 @@ class FacilityStatisticsController extends Controller
     public const RECENT_DAYS = 30;
 
     /**
-     * Most Booked Facilities: which facilities students book the most.
+     * Statistics & Users page, opened on the Most Booked Facilities tab.
      * Kept apart from the Admin Dashboard, which is for approving and rejecting requests.
      */
-    public function __invoke(): View
+    public function statistics(): View
+    {
+        return $this->page('statistics');
+    }
+
+    /**
+     * Statistics & Users page, opened on the Users tab.
+     */
+    public function users(): View
+    {
+        return $this->page('users');
+    }
+
+    /**
+     * One page with two tabs: most booked facilities and registered users.
+     */
+    private function page(string $tab): View
     {
         $ranking = $this->ranking();
-        $totalBookings = $ranking->sum('total');
+
+        $users = User::withCount([
+            'bookings',
+            'bookings as approved_bookings_count' => fn ($query) => $query->where('status', 'approved'),
+        ])->latest()->get();
 
         return view('admin.statistics', [
+            'tab' => $tab,
             'ranking' => $ranking,
-            'totalBookings' => $totalBookings,
+            'totalBookings' => $ranking->sum('total'),
             'recentBookings' => $ranking->sum('recent'),
             'facilitiesBooked' => $ranking->count(),
             'facilityCount' => Facility::bookable()->count(),
             'recentDays' => self::RECENT_DAYS,
+            'users' => $users,
+            'studentCount' => $users->where('role', 'student')->count(),
+            'newThisMonth' => $users->where('created_at', '>=', now()->startOfMonth())->count(),
             'active' => 'statistics',
         ]);
     }
