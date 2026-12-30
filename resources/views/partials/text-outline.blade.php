@@ -1,8 +1,9 @@
 {{--
     Thin black outline around light text (white, pale gold, light green...) and around
-    plain grey or near-black text (paragraphs, descriptions) so both stay sharp on photos
-    and glass. Coloured dark text (blue, green, red...) is left alone, because a black
-    edge makes those letters look black. The letter colour does not change: the outline
+    small plain grey or near-black text that sits straight on the page photo (such as a
+    facility description) so both stay sharp. Text inside boxes and cards keeps its
+    plain look, and coloured dark text (blue, green, red...) is left alone, because a
+    black edge makes those letters look black. The letter colour does not change: the outline
     is drawn under the fill. Large headings and printed pages keep their plain look.
     Usage: @include('partials.text-outline')
 --}}
@@ -31,8 +32,8 @@
 </style>
 <script>
     /*
-     * Marks every element whose own text is light, or plain grey / near-black, so only
-     * that text gets the outline.
+     * Marks every element whose own text is light, or small plain grey / near-black text
+     * that is not inside a box, so only that text gets the outline.
      * Runs again for content added later, such as pop-ups and live counters.
      */
     (function () {
@@ -44,6 +45,7 @@
 
         const LIGHT_ENOUGH = 0.45;
         const PLAIN_SPREAD = 45;
+        const SMALL_TEXT_PX = 16;
         const SKIPPED_TAGS = new Set(['STYLE', 'SCRIPT', 'NOSCRIPT', 'TEMPLATE']);
 
         function channels(colour) {
@@ -70,6 +72,25 @@
             return parts !== null && Math.max(...parts) - Math.min(...parts) <= PLAIN_SPREAD;
         }
 
+        function drawsBox(style) {
+            const background = channels(style.backgroundColor);
+            const alpha = style.backgroundColor.startsWith('rgba') ? parseFloat(style.backgroundColor.split(',')[3]) : 1;
+
+            return (background !== null && alpha > 0.05)
+                || style.backgroundImage !== 'none'
+                || (style.backdropFilter && style.backdropFilter !== 'none');
+        }
+
+        function isInsideBox(element) {
+            for (let current = element; current && current !== document.body; current = current.parentElement) {
+                if (drawsBox(getComputedStyle(current))) {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
         function hasOwnText(element) {
             for (const node of element.childNodes) {
                 if (node.nodeType === Node.TEXT_NODE && node.textContent.trim() !== '') {
@@ -88,11 +109,16 @@
                     return;
                 }
 
-                const parts = channels(getComputedStyle(element).color);
+                const style = getComputedStyle(element);
+                const parts = channels(style.color);
                 const isLight = luminance(parts) >= LIGHT_ENOUGH;
+                const isSmallPlainOnPhoto = !isLight
+                    && isPlain(parts)
+                    && parseFloat(style.fontSize) <= SMALL_TEXT_PX
+                    && !isInsideBox(element);
 
                 element.toggleAttribute('data-light-text', isLight);
-                element.toggleAttribute('data-plain-text', !isLight && isPlain(parts));
+                element.toggleAttribute('data-plain-text', isSmallPlainOnPhoto);
             });
         }
 
