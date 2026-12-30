@@ -1,31 +1,38 @@
 {{--
-    Thin black outline around light text (white, pale gold, light green...) so it stays
-    sharp on photos and glass. Dark text is left alone, because a black edge makes
-    small dark letters look black. The letter colour does not change: the outline is
-    drawn under the fill. Large headings and printed pages keep their plain look.
+    Thin black outline around light text (white, pale gold, light green...) and around
+    plain grey or near-black text (paragraphs, descriptions) so both stay sharp on photos
+    and glass. Coloured dark text (blue, green, red...) is left alone, because a black
+    edge makes those letters look black. The letter colour does not change: the outline
+    is drawn under the fill. Large headings and printed pages keep their plain look.
     Usage: @include('partials.text-outline')
 --}}
 <style>
-    html body [data-light-text] {
+    html body [data-light-text],
+    html body [data-plain-text] {
         -webkit-text-stroke: .35px #000000;
         paint-order: stroke fill;
     }
 
     html body h1[data-light-text],
     html body h2[data-light-text],
-    html body h3[data-light-text] {
+    html body h3[data-light-text],
+    html body h1[data-plain-text],
+    html body h2[data-plain-text],
+    html body h3[data-plain-text] {
         -webkit-text-stroke: 0;
     }
 
     @media print {
-        html body [data-light-text] {
+        html body [data-light-text],
+        html body [data-plain-text] {
             -webkit-text-stroke: 0;
         }
     }
 </style>
 <script>
     /*
-     * Marks every element whose own text is light, so only that text gets the outline.
+     * Marks every element whose own text is light, or plain grey / near-black, so only
+     * that text gets the outline.
      * Runs again for content added later, such as pop-ups and live counters.
      */
     (function () {
@@ -36,12 +43,17 @@
         window.BookifyTextOutline = true;
 
         const LIGHT_ENOUGH = 0.45;
+        const PLAIN_SPREAD = 45;
         const SKIPPED_TAGS = new Set(['STYLE', 'SCRIPT', 'NOSCRIPT', 'TEMPLATE']);
 
-        function luminance(colour) {
+        function channels(colour) {
             const parts = colour.match(/[\d.]+/g);
 
-            if (!parts || parts.length < 3) {
+            return parts && parts.length >= 3 ? parts.slice(0, 3).map(Number) : null;
+        }
+
+        function luminance(parts) {
+            if (!parts) {
                 return 0;
             }
 
@@ -51,7 +63,11 @@
                 return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
             };
 
-            return 0.2126 * channel(+parts[0]) + 0.7152 * channel(+parts[1]) + 0.0722 * channel(+parts[2]);
+            return 0.2126 * channel(parts[0]) + 0.7152 * channel(parts[1]) + 0.0722 * channel(parts[2]);
+        }
+
+        function isPlain(parts) {
+            return parts !== null && Math.max(...parts) - Math.min(...parts) <= PLAIN_SPREAD;
         }
 
         function hasOwnText(element) {
@@ -72,9 +88,11 @@
                     return;
                 }
 
-                const isLight = luminance(getComputedStyle(element).color) >= LIGHT_ENOUGH;
+                const parts = channels(getComputedStyle(element).color);
+                const isLight = luminance(parts) >= LIGHT_ENOUGH;
 
                 element.toggleAttribute('data-light-text', isLight);
+                element.toggleAttribute('data-plain-text', !isLight && isPlain(parts));
             });
         }
 
