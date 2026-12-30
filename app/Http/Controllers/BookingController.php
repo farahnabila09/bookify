@@ -80,6 +80,15 @@ class BookingController extends Controller
                 ->withInput();
         }
 
+        // Times must be whole hours inside the facility's booking hours, and not over lunch
+        if (! $facility->isWithinBookingHours($validated['start_time'], $validated['end_time'])) {
+            return back()
+                ->withErrors([
+                    'start_time' => __('Please choose a time within the booking hours: :hours.', ['hours' => $facility->bookingHoursLabel()]),
+                ])
+                ->withInput();
+        }
+
         // Weekly closed days and holidays set by the admin cannot be booked
         if ($reason = $facility->closureReasonOn($validated['booking_date'])) {
             return back()

@@ -104,6 +104,13 @@
     .mode-option:has(input:checked) { border-color: var(--primary); background: #f3f7fd; }
     .hours { background: #e1f5e9; border-radius: 10px; padding: 14px 14px 0; margin-bottom: 16px; }
     .hours[hidden] { display: none; }
+    .booking-hours { background: #fffbea; border: 1.5px solid #f5c542; border-radius: 10px; padding: 14px 14px 4px; margin-bottom: 16px; }
+    .booking-hours[hidden] { display: none; }
+    .booking-hours h3 { font-size: 15px; color: var(--primary); margin-bottom: 2px; }
+    .booking-hours .note { color: var(--muted); font-size: 12px; margin-top: 4px; }
+    .booking-hours > .note { margin: 0 0 12px; }
+    .booking-hours .hours-preview { font-weight: 600; color: #14532d; }
+    .booking-hours .hours-preview.is-wrong { color: #b3261e; }
     .key-field[hidden] { display: none; }
 
     /* CLOSED DAYS & HOLIDAYS */
@@ -266,6 +273,46 @@
                             </span>
                         </label>
                     </fieldset>
+
+                    @php($opensHour = (int) old('booking_opens_hour', $facility->booking_opens_hour ?? \App\Models\Facility::DEFAULT_OPENS_HOUR))
+                    @php($closesHour = (int) old('booking_closes_hour', $facility->booking_closes_hour ?? \App\Models\Facility::DEFAULT_CLOSES_HOUR))
+                    @php($hasLunchBreak = (bool) old('has_lunch_break', $facility->has_lunch_break ?? true))
+
+                    <section class="booking-hours" id="bookingHours" aria-labelledby="bookingHoursTitle" @if (! $requiresBooking) hidden @endif>
+                        <h3 id="bookingHoursTitle">Booking hours</h3>
+                        <p class="note">Students can only book between these times. The booking form and "View schedule" follow them.</p>
+
+                        <div class="two-col">
+                            <div class="field">
+                                <label for="booking_opens_hour">Opens at *</label>
+                                <select id="booking_opens_hour" name="booking_opens_hour" @class(['invalid' => $errors->has('booking_opens_hour')])>
+                                    @for ($hour = \App\Models\Facility::EARLIEST_OPENS_HOUR; $hour < \App\Models\Facility::LATEST_CLOSES_HOUR; $hour++)
+                                        <option value="{{ $hour }}" @selected($opensHour === $hour)>{{ \App\Models\Facility::clockLabel($hour * 60) }}</option>
+                                    @endfor
+                                </select>
+                                @error('booking_opens_hour')<p class="error">{{ $message }}</p>@enderror
+                            </div>
+
+                            <div class="field">
+                                <label for="booking_closes_hour">Closes at *</label>
+                                <select id="booking_closes_hour" name="booking_closes_hour" @class(['invalid' => $errors->has('booking_closes_hour')])>
+                                    @for ($hour = \App\Models\Facility::EARLIEST_OPENS_HOUR + 1; $hour <= \App\Models\Facility::LATEST_CLOSES_HOUR; $hour++)
+                                        <option value="{{ $hour }}" @selected($closesHour === $hour)>{{ \App\Models\Facility::clockLabel($hour * 60) }}</option>
+                                    @endfor
+                                </select>
+                                @error('booking_closes_hour')<p class="error">{{ $message }}</p>@enderror
+                            </div>
+                        </div>
+
+                        <div class="field">
+                            <input type="hidden" name="has_lunch_break" value="0">
+                            <label class="toggle">
+                                <input type="checkbox" id="has_lunch_break" name="has_lunch_break" value="1" @checked($hasLunchBreak)>
+                                Lunch break 1:00 – 2:00 PM (no bookings)
+                            </label>
+                            <p class="note hours-preview" id="bookingHoursPreview" aria-live="polite"></p>
+                        </div>
+                    </section>
 
                     <div class="two-col hours" id="openingHours" @if ($requiresBooking) hidden @endif>
                         <div class="field">
@@ -522,10 +569,36 @@
         document.querySelectorAll('input[name="requires_booking"]').forEach(function (radio) {
             radio.addEventListener('change', function () {
                 document.getElementById('openingHours').hidden = radio.value === '1';
+                document.getElementById('bookingHours').hidden = radio.value === '0';
                 // Walk-in spaces are never approved, so they need no key note
                 document.getElementById('keyCollectionField').hidden = radio.value === '0';
             });
         });
+
+        // Tell the admin how many one-hour slots students get, or that the hours are wrong
+        (function () {
+            const opens = document.getElementById('booking_opens_hour');
+            const closes = document.getElementById('booking_closes_hour');
+            const lunch = document.getElementById('has_lunch_break');
+            const preview = document.getElementById('bookingHoursPreview');
+
+            function update() {
+                const from = parseInt(opens.value, 10);
+                const to = parseInt(closes.value, 10);
+                const wrong = to <= from;
+                const breakInside = lunch.checked && from <= 13 && to > 13;
+                const slots = wrong ? 0 : to - from - (breakInside ? 1 : 0);
+
+                closes.classList.toggle('invalid', wrong);
+                preview.classList.toggle('is-wrong', wrong);
+                preview.textContent = wrong
+                    ? 'The closing time must be after the opening time.'
+                    : 'Students will see ' + slots + ' one-hour slot' + (slots === 1 ? '' : 's') + ' a day.';
+            }
+
+            [opens, closes, lunch].forEach(input => input.addEventListener('change', update));
+            update();
+        })();
 
         // Show the chosen photo before uploading
         document.getElementById('image').addEventListener('change', function (event) {

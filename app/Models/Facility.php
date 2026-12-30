@@ -30,6 +30,9 @@ class Facility extends Model
         'opens_at',
         'closes_at',
         'closed_weekdays',
+        'booking_opens_hour',
+        'booking_closes_hour',
+        'has_lunch_break',
         'capacity',
         'description',
         'key_collection',
@@ -41,6 +44,9 @@ class Facility extends Model
         'campus' => 'KSAS',
         'requires_booking' => true,
         'is_featured' => false,
+        'booking_opens_hour' => self::DEFAULT_OPENS_HOUR,
+        'booking_closes_hour' => self::DEFAULT_CLOSES_HOUR,
+        'has_lunch_break' => true,
     ];
 
     protected function casts(): array
@@ -53,6 +59,9 @@ class Facility extends Model
             'requires_booking' => 'boolean',
             'is_featured' => 'boolean',
             'closed_weekdays' => 'array',
+            'booking_opens_hour' => 'integer',
+            'booking_closes_hour' => 'integer',
+            'has_lunch_break' => 'boolean',
         ];
     }
 
@@ -60,6 +69,19 @@ class Facility extends Model
      * Most photos a facility can have in its slideshow: the main photo plus three extra ones.
      */
     public const MAX_PHOTOS = 4;
+
+    /** Booking hours a new facility starts with: 8:00 AM – 6:00 PM. */
+    public const DEFAULT_OPENS_HOUR = 8;
+
+    public const DEFAULT_CLOSES_HOUR = 18;
+
+    /** Earliest opening and latest closing hour an admin can pick. */
+    public const EARLIEST_OPENS_HOUR = 6;
+
+    public const LATEST_CLOSES_HOUR = 23;
+
+    /** The lunch break is 1:00 – 2:00 PM. */
+    public const LUNCH_BREAK_HOUR = 13;
 
     public function bookings(): HasMany
     {
@@ -132,6 +154,95 @@ class Facility extends Model
         }
 
         return Carbon::parse($this->opens_at)->format('g:i A').' – '.Carbon::parse($this->closes_at)->format('g:i A');
+    }
+
+    /**
+     * Whether no booking may use this hour (e.g. 13 for 1:00 – 2:00 PM) because of the lunch break.
+     */
+    public function isLunchBreakHour(int $hour): bool
+    {
+        return $this->has_lunch_break && $hour === self::LUNCH_BREAK_HOUR;
+    }
+
+    /**
+     * Hours a booking can start at, e.g. [8, 9, 10, 11, 12, 14, 15, 16, 17].
+     *
+     * @return list<int>
+     */
+    public function bookingStartHours(): array
+    {
+        $hours = [];
+
+        for ($hour = $this->booking_opens_hour; $hour < $this->booking_closes_hour; $hour++) {
+            if (! $this->isLunchBreakHour($hour)) {
+                $hours[] = $hour;
+            }
+        }
+
+        return $hours;
+    }
+
+    /**
+     * Times a booking can start at, e.g. ['08:00', '09:00', …].
+     *
+     * @return list<string>
+     */
+    public function bookingStartTimes(): array
+    {
+        return array_map(fn (int $hour) => sprintf('%02d:00', $hour), $this->bookingStartHours());
+    }
+
+    /**
+     * Times a booking can end at: one hour after each start time.
+     *
+     * @return list<string>
+     */
+    public function bookingEndTimes(): array
+    {
+        return array_map(fn (int $hour) => sprintf('%02d:00', $hour + 1), $this->bookingStartHours());
+    }
+
+    /**
+     * Booking hours for people, e.g. "8:00 AM – 6:00 PM · Lunch break 1:00 – 2:00 PM".
+     */
+    public function bookingHoursLabel(): string
+    {
+        $label = self::clockLabel($this->booking_opens_hour * 60).' – '.self::clockLabel($this->booking_closes_hour * 60);
+
+        if ($this->has_lunch_break) {
+            $label .= ' · '.__('Lunch break :from – :to', [
+                'from' => self::clockLabel(self::LUNCH_BREAK_HOUR * 60),
+                'to' => self::clockLabel((self::LUNCH_BREAK_HOUR + 1) * 60),
+            ]);
+        }
+
+        return $label;
+    }
+
+    /**
+     * Whether a booking from $startTime to $endTime ("09:00", "11:00") fits the booking hours:
+     * whole hours, inside opening hours and not over the lunch break.
+     */
+    public function isWithinBookingHours(string $startTime, string $endTime): bool
+    {
+        if (! preg_match('/^\d{2}:00$/', substr($startTime, 0, 5)) || ! preg_match('/^\d{2}:00$/', substr($endTime, 0, 5))) {
+            return false;
+        }
+
+        $startHour = (int) substr($startTime, 0, 2);
+        $endHour = (int) substr($endTime, 0, 2);
+
+        if ($startHour < $this->booking_opens_hour || $endHour > $this->booking_closes_hour || $endHour <= $startHour) {
+            return false;
+        }
+
+        for ($hour = $startHour; $hour < $endHour; $hour++) {
+            if ($this->isLunchBreakHour($hour)) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /**

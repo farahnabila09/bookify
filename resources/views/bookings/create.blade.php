@@ -828,7 +828,7 @@
                                 {{ __('Select start time') }}
                             </option>
 
-                            @foreach (['08:00','09:00','10:00','11:00','12:00','14:00','15:00','16:00','17:00'] as $time)
+                            @foreach ($facility->bookingStartTimes() as $time)
 
                                 <option
                                     value="{{ $time }}"
@@ -840,6 +840,8 @@
                             @endforeach
 
                         </select>
+
+                        <span class="hint">{{ __('Booking hours') }}: {{ $facility->bookingHoursLabel() }}</span>
 
                         @error('start_time')
                             <p class="error">{{ $message }}</p>
@@ -861,7 +863,7 @@
                                 {{ __('Select end time') }}
                             </option>
 
-                            @foreach (['09:00','10:00','11:00','12:00','13:00','15:00','16:00','17:00','18:00'] as $time)
+                            @foreach ($facility->bookingEndTimes() as $time)
 
                                 <option
                                     value="{{ $time }}"
@@ -1343,12 +1345,18 @@
                     .then(json => {
                         data = json;
 
-                        // Keep a choice only if it is still free
+                        // Keep a choice only if it fits this facility's hours and is still free
                         if (choice) {
                             const dayIndex = data.days.findIndex(day => day.date === choice.date);
 
-                            if (dayIndex !== -1 && !runIsFree(dayIndex, choice.from, choice.to)) {
-                                choice = null;
+                            if (dayIndex !== -1) {
+                                const slots = data.days[dayIndex].slots;
+                                choice.from = slots.findIndex(slot => slot.start === choice.start);
+                                choice.to = slots.findIndex(slot => slot.end === choice.end);
+
+                                if (choice.from === -1 || choice.to < choice.from || !runIsFree(dayIndex, choice.from, choice.to)) {
+                                    choice = null;
+                                }
                             }
                         }
 
@@ -1364,10 +1372,7 @@
                     return null;
                 }
 
-                const from = parseInt(startSelect.value, 10) - 8;
-                const to = parseInt(endSelect.value, 10) - 9;
-
-                if (to < from) {
+                if (endSelect.value <= startSelect.value) {
                     return null;
                 }
 
@@ -1375,8 +1380,8 @@
 
                 return {
                     date: dateInput.value,
-                    from,
-                    to,
+                    from: -1,
+                    to: -1,
                     dayText: shownDate && shownDate.textContent.trim() ? shownDate.textContent.trim() : dateInput.value,
                     start: startSelect.value,
                     end: endSelect.value,

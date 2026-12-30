@@ -693,6 +693,16 @@
 
                         <div class="detail">
 
+                            <small><x-icon name="clock" /> {{ __('Booking hours') }}</small>
+
+                            <strong>
+                                {{ $facility->bookingHoursLabel() }}
+                            </strong>
+
+                        </div>
+
+                        <div class="detail">
+
                             <small>{{ __('Availability') }}</small>
 
                             <strong class="{{ $facility->is_available ? 'available' : 'unavailable' }}">

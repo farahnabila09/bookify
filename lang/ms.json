@@ -334,5 +334,8 @@
     "Tomorrow": "Esok",
     "Earlier days": "Hari sebelumnya",
     "Later days": "Hari seterusnya",
-    "Tap a free slot to choose it. Tap a later free slot to make your booking longer.": "Tekan slot kosong untuk memilihnya. Tekan slot kosong yang lebih lewat untuk memanjangkan tempahan anda."
+    "Tap a free slot to choose it. Tap a later free slot to make your booking longer.": "Tekan slot kosong untuk memilihnya. Tekan slot kosong yang lebih lewat untuk memanjangkan tempahan anda.",
+    "Booking hours": "Waktu tempahan",
+    "Lunch break :from – :to": "Rehat tengah hari :from – :to",
+    "Please choose a time within the booking hours: :hours.": "Sila pilih masa dalam waktu tempahan: :hours."
 }

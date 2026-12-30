@@ -43,6 +43,11 @@ class FacilityRequest extends FormRequest
             'opens_at' => ['nullable', 'required_if:requires_booking,0', 'date_format:H:i'],
             // The same opening and closing time means the space is open 24 hours
             'closes_at' => ['nullable', 'required_if:requires_booking,0', 'date_format:H:i'],
+            // Booking hours are whole hours, e.g. 8 = 8:00 AM, 22 = 10:00 PM
+            // Left out, the facility keeps its hours (8:00 AM – 6:00 PM for a new one)
+            'booking_opens_hour' => ['nullable', 'integer', 'between:'.Facility::EARLIEST_OPENS_HOUR.','.(Facility::LATEST_CLOSES_HOUR - 1)],
+            'booking_closes_hour' => ['nullable', 'integer', 'between:'.(Facility::EARLIEST_OPENS_HOUR + 1).','.Facility::LATEST_CLOSES_HOUR],
+            'has_lunch_break' => ['nullable', 'boolean'],
             'is_featured' => ['nullable', 'boolean'],
             'capacity' => ['nullable', 'integer', 'min:1', 'max:10000'],
             'description' => ['nullable', 'string', 'max:2000'],
@@ -117,6 +122,22 @@ class FacilityRequest extends FormRequest
     }
 
     /**
+     * Booking hours to save: the ones in the form, else the facility's current ones.
+     *
+     * @return array{booking_opens_hour: int, booking_closes_hour: int, has_lunch_break: bool}
+     */
+    public function bookingHours(): array
+    {
+        $facility = $this->route('facility');
+
+        return [
+            'booking_opens_hour' => (int) ($this->validated('booking_opens_hour') ?? $facility?->booking_opens_hour ?? Facility::DEFAULT_OPENS_HOUR),
+            'booking_closes_hour' => (int) ($this->validated('booking_closes_hour') ?? $facility?->booking_closes_hour ?? Facility::DEFAULT_CLOSES_HOUR),
+            'has_lunch_break' => $this->has('has_lunch_break') ? $this->boolean('has_lunch_break') : ($facility?->has_lunch_break ?? true),
+        ];
+    }
+
+    /**
      * A facility keeps at most three extra photos, counting the ones it already has.
      *
      * @return array<int, callable>
@@ -124,6 +145,17 @@ class FacilityRequest extends FormRequest
     public function after(): array
     {
         return [
+            function (Validator $validator): void {
+                if ($validator->errors()->hasAny(['booking_opens_hour', 'booking_closes_hour']) || ! $this->boolean('requires_booking')) {
+                    return;
+                }
+
+                $hours = $this->bookingHours();
+
+                if ($hours['booking_closes_hour'] <= $hours['booking_opens_hour']) {
+                    $validator->errors()->add('booking_closes_hour', 'The closing time must be after the opening time.');
+                }
+            },
             function (Validator $validator): void {
                 $facility = $this->route('facility');
                 $removing = collect($this->input('remove_photos', []))->map(fn ($id) => (int) $id);

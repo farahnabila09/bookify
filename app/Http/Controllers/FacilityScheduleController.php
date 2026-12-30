@@ -10,13 +10,6 @@ use Illuminate\Support\Carbon;
 
 class FacilityScheduleController extends Controller
 {
-    /** Hours a slot can start at; 13:00 is the lunch break. */
-    public const FIRST_HOUR = 8;
-
-    public const LAST_HOUR = 17;
-
-    public const BREAK_HOUR = 13;
-
     /** How many days the pop-up shows at a time. */
     public const DAYS_SHOWN = 2;
 
@@ -57,7 +50,7 @@ class FacilityScheduleController extends Controller
             $dayBookings = $bookings->filter(fn (Booking $booking) => $booking->booking_date->isSameDay($date));
             $slots = [];
 
-            for ($hour = self::FIRST_HOUR; $hour <= self::LAST_HOUR; $hour++) {
+            for ($hour = $facility->booking_opens_hour; $hour < $facility->booking_closes_hour; $hour++) {
                 $start = sprintf('%02d:00', $hour);
                 $end = sprintf('%02d:00', $hour + 1);
                 $taken = $dayBookings->first(
@@ -69,7 +62,7 @@ class FacilityScheduleController extends Controller
                     'end' => $end,
                     'state' => match (true) {
                         $closedReason !== null => 'closed',
-                        $hour === self::BREAK_HOUR => 'break',
+                        $facility->isLunchBreakHour($hour) => 'break',
                         $taken !== null && $taken->user_id === $userId => 'mine',
                         $taken !== null => $taken->status,
                         Carbon::parse($date->toDateString().' '.$start)->lt($earliestStart) => 'past',

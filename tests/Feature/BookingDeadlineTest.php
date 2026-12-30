@@ -37,6 +37,8 @@ class BookingDeadlineTest extends TestCase
             'location' => 'Kampus Sultan Azlan Shah',
             'capacity' => 40,
             'is_available' => true,
+            // Open in the evening so the 12-hour rule can be tested at night
+            'booking_closes_hour' => 22,
         ]);
     }
 
@@ -83,8 +85,8 @@ class BookingDeadlineTest extends TestCase
             ->from(route('bookings.create', $this->facility))
             ->post(route('bookings.store', $this->facility), [
                 'booking_date' => '2027-03-01',
-                'start_time' => '19:30',
-                'end_time' => '20:30',
+                'start_time' => '19:00',
+                'end_time' => '20:00',
                 'purpose' => 'Last minute',
             ])
             ->assertRedirect(route('bookings.create', $this->facility))

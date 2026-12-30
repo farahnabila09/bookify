@@ -181,6 +181,8 @@ class FacilityController extends Controller
             // Opening hours only apply to walk-in spaces
             'opens_at' => $requiresBooking ? null : $request->validated('opens_at'),
             'closes_at' => $requiresBooking ? null : $request->validated('closes_at'),
+            // Booking hours only apply to facilities that need a booking
+            ...($requiresBooking ? $request->bookingHours() : []),
             'closed_weekdays' => collect($request->validated('closed_weekdays', []))
                 ->map(fn ($day) => (int) $day)->unique()->sort()->values()->all() ?: null,
         ];

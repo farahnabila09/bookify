@@ -226,6 +226,7 @@
     html body .mode-option:has(input:checked) { background: #26365a; color: var(--ink); border-color: var(--primary); }
 
     html body .notice,
+    html body .booking-hours,
     html body .none,
     html body .review-alert.warning { background: #3d3217; color: #ffdf94; border-color: #7a6326; }
 
@@ -241,6 +242,11 @@
     html body .reject { background: #421b1e; color: #ffbcb4; border-color: #7a3236; }
 
     html body .walkin-hours { background: #16213a; color: var(--ink); }
+
+    html body .booking-hours h3 { color: #ffdf94; }
+    html body .booking-hours .note { color: #f3e2b0; }
+    html body .booking-hours .hours-preview { color: #8ff0bf; }
+    html body .booking-hours .hours-preview.is-wrong { color: #ffbcb4; }
 
     html body input[type="file"] { background: transparent; color: var(--muted); border-color: var(--line); }
     html body .about-logo { background: #ffffff; border-radius: 10px; padding: 8px 12px; }
