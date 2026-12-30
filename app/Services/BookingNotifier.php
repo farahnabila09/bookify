@@ -3,8 +3,10 @@
 namespace App\Services;
 
 use App\Models\Booking;
+use App\Models\Facility;
 use App\Models\User;
 use App\Notifications\BookingCancelled;
+use App\Notifications\BookingCancelledFacilityRemoved;
 use App\Notifications\BookingExpired;
 use App\Notifications\BookingStatusUpdated;
 use App\Notifications\BookingSubmitted;
@@ -12,6 +14,7 @@ use App\Notifications\NewBookingRequest;
 use App\Notifications\PendingBookingReminder;
 use App\Notifications\StudentCancelledBooking;
 use Illuminate\Notifications\Notification as BaseNotification;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Notification;
 use Throwable;
 
@@ -57,6 +60,16 @@ class BookingNotifier
         $adminsNotified = $this->toAdmins(new StudentCancelledBooking($booking));
 
         return $studentNotified && $adminsNotified;
+    }
+
+    /**
+     * Student: the booking was cancelled because the admin deleted the facility, with rooms they could book instead.
+     *
+     * @param  Collection<int, Facility>  $suggestions
+     */
+    public function facilityRemoved(Booking $booking, Collection $suggestions): bool
+    {
+        return $this->toStudent($booking, new BookingCancelledFacilityRemoved($booking, $suggestions));
     }
 
     /**

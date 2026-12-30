@@ -1203,7 +1203,7 @@
             <div class="hero-content">
                 <div class="hero-label">UNIVERSITI PENDIDIKAN SULTAN IDRIS</div>
 
-                <h1>{{ __('Hi, :name!', ['name' => \Illuminate\Support\Str::before(auth()->user()->name, ' ')]) }}<br><span class="hero-gold">{{ __('What do you need today?') }}</span></h1>
+                <h1>{{ __('Hi, :name!', ['name' => auth()->user()->firstName()]) }}<br><span class="hero-gold">{{ __('What do you need today?') }}</span></h1>
 
                 <div class="hero-rule" aria-hidden="true"></div>
 

@@ -236,6 +236,7 @@
     html body .message,
     html body .alert.success { background: #143a27; color: #a7e8c2; border-color: #2a6b47; }
 
+    html body .cancel-warning,
     html body .alert.error,
     html body .error-box,
     html body .review-alert,

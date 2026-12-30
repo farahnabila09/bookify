@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 #[Fillable(['name', 'email', 'password', 'role', 'avatar', 'theme', 'language'])]
 #[Hidden(['password', 'remember_token'])]
@@ -40,11 +41,30 @@ class User extends Authenticatable
     }
 
     /**
+     * Names are saved in capital letters with single spaces, e.g. "  siti  aminah " becomes "SITI AMINAH",
+     * so every name looks the same on bookings, emails and admin lists.
+     */
+    protected function name(): Attribute
+    {
+        return Attribute::set(fn (?string $value) => $value === null
+            ? null
+            : mb_strtoupper(preg_replace('/\s+/u', ' ', trim($value))));
+    }
+
+    /**
      * Public URL of the profile photo, or null when the user has not uploaded one.
      */
     protected function avatarUrl(): Attribute
     {
         return Attribute::get(fn () => $this->avatar ? Storage::disk('public')->url($this->avatar) : null);
+    }
+
+    /**
+     * First word of the name with only its first letter capital, e.g. "Farah", for friendly greetings.
+     */
+    public function firstName(): string
+    {
+        return mb_convert_case(Str::before($this->name, ' '), MB_CASE_TITLE);
     }
 
     /**

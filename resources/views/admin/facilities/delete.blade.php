@@ -18,25 +18,12 @@
     .who { font-weight: 700; }
     .when { color: var(--muted); font-size: 14px; margin-top: 4px; line-height: 1.6; }
 
-    .choice {
-        display: flex;
-        gap: 10px;
-        align-items: flex-start;
-        padding: 10px 12px;
-        border: 1px solid var(--line);
-        border-radius: 10px;
-        margin-bottom: 8px;
-        cursor: pointer;
-        transition: border-color .2s, background .2s;
-    }
-
-    .choice:hover { border-color: var(--primary); }
-    .choice:has(input:checked) { border-color: var(--primary); background: #f3f7fd; }
-    .choice input { margin-top: 3px; accent-color: var(--primary); }
-    .choice strong { display: block; }
-    .choice small { color: var(--muted); }
-    .choice .best { color: var(--green); font-weight: 700; font-size: 12px; margin-left: 6px; }
-    .choice.cancel:has(input:checked) { border-color: var(--red); background: #fff5f5; }
+    .cancel-warning { background: #fff1f0; border: 1px solid #f3b8b3; color: #7a1d17; border-radius: 12px; padding: 12px 14px; font-size: 14px; line-height: 1.5; margin: 6px 0 8px; }
+    .suggest-title { font-size: 13px; font-weight: 700; color: var(--primary); margin-bottom: 8px; }
+    .suggest-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+    .suggest-list li { border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px; }
+    .suggest-list strong { display: block; font-size: 14px; }
+    .suggest-list small { color: var(--muted); }
 
     .none { color: #8a6400; background: #fff8e1; border-radius: 10px; padding: 10px 12px; font-size: 14px; margin-bottom: 8px; }
 
@@ -71,15 +58,15 @@
                 <h2>No upcoming bookings</h2>
                 <p class="hint">This facility has no pending or approved bookings from today onwards, so it can be deleted safely.</p>
             @else
-                <h2>{{ $bookings->count() }} upcoming {{ Str::plural('booking', $bookings->count()) }} need a new room</h2>
-                <p class="hint">
-                    For each booking, choose a replacement room. We suggest available rooms that are free at the same time,
-                    starting with the closest match (same category and similar capacity). If no room fits, cancel the booking.
+                <h2>{{ $bookings->count() }} upcoming {{ Str::plural('booking', $bookings->count()) }} will be cancelled</h2>
+                <p class="cancel-warning">
+                    <strong>No booking is moved for the student.</strong>
+                    Each booking below is cancelled, and the student gets an email with the rooms listed here.
+                    These rooms are open and free at the same time; booking one is up to the student.
                 </p>
 
                 @foreach ($bookings as $booking)
                     @php($options = $suggestions[$booking->id])
-                    @php($selected = old("reassign.{$booking->id}", $options->first()?->id ?? 'cancel'))
 
                     <div class="booking-row">
                         <div>
@@ -93,30 +80,19 @@
                         </div>
 
                         <div>
-                            @forelse ($options as $option)
-                                <label class="choice">
-                                    <input type="radio" name="reassign[{{ $booking->id }}]" value="{{ $option->id }}"
-                                           @checked((string) $selected === (string) $option->id)>
-                                    <span>
-                                        <strong>
-                                            Move to {{ $option->name }}
-                                            @if ($loop->first)<span class="best">Best match</span>@endif
-                                        </strong>
-                                        <small>{{ $option->category }} · {{ $option->capacity ? $option->capacity.' people' : 'capacity not set' }} · {{ $option->location }}</small>
-                                    </span>
-                                </label>
-                            @empty
-                                <div class="none">No other available room is free at this time.</div>
-                            @endforelse
-
-                            <label class="choice cancel">
-                                <input type="radio" name="reassign[{{ $booking->id }}]" value="cancel"
-                                       @checked($selected === 'cancel')>
-                                <span>
-                                    <strong>Cancel this booking</strong>
-                                    <small>The booking will be marked as rejected.</small>
-                                </span>
-                            </label>
+                            @if ($options->isEmpty())
+                                <div class="none">No other room is open and free at this time. The student will be asked to choose another time or facility.</div>
+                            @else
+                                <div class="suggest-title">Rooms we will suggest to the student</div>
+                                <ul class="suggest-list">
+                                    @foreach ($options as $option)
+                                        <li>
+                                            <strong>{{ $option->name }}</strong>
+                                            <small>{{ $option->category }} · {{ $option->capacity ? $option->capacity.' people' : 'capacity not set' }} · {{ $option->location }}</small>
+                                        </li>
+                                    @endforeach
+                                </ul>
+                            @endif
                         </div>
                     </div>
                 @endforeach
@@ -124,7 +100,7 @@
 
             <div class="form-actions">
                 <button type="submit" class="btn danger">
-                    {{ $bookings->isEmpty() ? 'Delete facility' : 'Move bookings & delete facility' }}
+                    {{ $bookings->isEmpty() ? 'Delete facility' : 'Cancel bookings, email students & delete' }}
                 </button>
                 <a href="{{ route('admin.facilities.index') }}" class="btn secondary">Keep facility</a>
             </div>

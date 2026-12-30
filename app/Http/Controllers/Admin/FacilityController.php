@@ -6,11 +6,10 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\FacilityRequest;
 use App\Models\Booking;
 use App\Models\Facility;
+use App\Services\BookingNotifier;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class FacilityController extends Controller
@@ -90,7 +89,7 @@ class FacilityController extends Controller
     }
 
     /**
-     * Before deleting, list upcoming bookings and suggest a replacement room for each.
+     * Before deleting, list the upcoming bookings that will be cancelled and the rooms each student will be offered.
      */
     public function confirmDelete(Facility $facility): View
     {
@@ -109,56 +108,45 @@ class FacilityController extends Controller
     }
 
     /**
-     * Move (or cancel) every upcoming booking as the admin chose, then delete the facility.
+     * Cancel every upcoming booking, delete the facility, then email each student
+     * the rooms that are free at their time. No booking is moved for them.
      */
-    public function destroy(Request $request, Facility $facility): RedirectResponse
+    public function destroy(Facility $facility, BookingNotifier $notifier): RedirectResponse
     {
-        $bookings = $facility->activeUpcomingBookings();
+        $cancelled = DB::transaction(function () use ($facility) {
+            $bookings = $facility->activeUpcomingBookings();
 
-        $request->validate([
-            'reassign' => [$bookings->isEmpty() ? 'nullable' : 'required', 'array'],
-            'reassign.*' => ['required', 'string'],
-        ]);
+            // Work out the suggestions first, while the bookings still hold their slots
+            $cancelled = $bookings->map(fn (Booking $booking) => [
+                'booking' => $booking,
+                'suggestions' => $facility->alternativesFor($booking),
+            ]);
 
-        $moved = 0;
-        $cancelled = 0;
-
-        DB::transaction(function () use ($request, $facility, $bookings, &$moved, &$cancelled) {
             foreach ($bookings as $booking) {
-                $choice = $request->input("reassign.{$booking->id}");
-
-                if ($choice === null) {
-                    throw ValidationException::withMessages([
-                        "reassign.{$booking->id}" => 'Please choose what to do with every booking.',
-                    ]);
-                }
-
-                if ($choice === 'cancel') {
-                    $booking->update(['status' => 'rejected']);
-                    $cancelled++;
-
-                    continue;
-                }
-
-                $target = Facility::where('is_available', true)->bookable()->whereKeyNot($facility->id)->find($choice);
-
-                if (! $target || ! $target->isFreeAt($booking->booking_date->toDateString(), $booking->start_time, $booking->end_time)) {
-                    throw ValidationException::withMessages([
-                        "reassign.{$booking->id}" => "The room chosen for {$booking->requester_name}'s booking on {$booking->booking_date->format('d M Y')} is no longer free. Please choose another.",
-                    ]);
-                }
-
-                $booking->update(['facility_id' => $target->id]);
-                $moved++;
+                $booking->update([
+                    'status' => 'cancelled',
+                    'cancelled_at' => now(),
+                    'cancellation_reason' => Booking::FACILITY_REMOVED_REASON,
+                ]);
             }
 
             $facility->delete();
+
+            return $cancelled;
         });
+
+        $emailFailed = $cancelled
+            ->map(fn (array $item) => $notifier->facilityRemoved($item['booking'], $item['suggestions']))
+            ->contains(false);
 
         $message = "Facility \"{$facility->name}\" has been deleted.";
 
-        if ($moved || $cancelled) {
-            $message .= " {$moved} booking(s) moved to another room, {$cancelled} cancelled.";
+        if ($cancelled->isNotEmpty()) {
+            $message .= " {$cancelled->count()} booking(s) cancelled and the students were emailed rooms they can book instead.";
+        }
+
+        if ($emailFailed) {
+            $message .= ' Some emails could not be sent; please check the mail settings.';
         }
 
         return redirect()->route('admin.facilities.index')->with('success', $message);

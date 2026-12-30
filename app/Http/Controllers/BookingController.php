@@ -53,12 +53,20 @@ class BookingController extends Controller
         return view('bookings.proof', compact('booking'));
     }
 
-    public function create(Facility $facility): View
+    public function create(Request $request, Facility $facility): View
     {
         // Walk-in spaces (lounge, library…) are used without booking
         abort_if($facility->isWalkIn(), 404);
 
-        return view('bookings.create', compact('facility'));
+        // Links in emails (e.g. "Book this room") can fill in the date and time; anything invalid is ignored
+        $date = (string) $request->query('date', '');
+        $prefill = [
+            'booking_date' => preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) && strtotime($date) !== false ? $date : null,
+            'start_time' => in_array($request->query('start'), $facility->bookingStartTimes(), true) ? $request->query('start') : null,
+            'end_time' => in_array($request->query('end'), $facility->bookingEndTimes(), true) ? $request->query('end') : null,
+        ];
+
+        return view('bookings.create', compact('facility', 'prefill'));
     }
 
     public function store(Request $request, Facility $facility): RedirectResponse

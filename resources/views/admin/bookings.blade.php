@@ -807,6 +807,8 @@
                         <div class="processed">
                             @if ($booking->status === 'expired')
                                 Expired {{ $booking->expired_at?->format('d M Y, g:i A') }}: no decision was made in time. It can no longer be approved or rejected.
+                            @elseif ($booking->wasCancelledForFacilityRemoval())
+                                Cancelled {{ $booking->cancelled_at?->format('d M Y, g:i A') }} because the facility was deleted. The student was emailed other free rooms.
                             @elseif ($booking->status === 'cancelled')
                                 Cancelled by the student {{ $booking->cancelled_at?->format('d M Y, g:i A') }}. The time slot was released.
                                 @if ($booking->cancellation_reason)

@@ -507,6 +507,10 @@
                                     {!! __('<strong>Expired – not confirmed.</strong> No decision was made within 24 hours, so the time slot was released. You can submit a new request.') !!}
                                     @break
                                 @case ('cancelled')
+                                    @if ($booking->wasCancelledForFacilityRemoval())
+                                        {!! __('<strong>Cancelled – facility no longer available.</strong> The admin removed this facility on :date. We emailed you rooms that are free at the same time.', ['date' => e($booking->cancelled_at?->translatedFormat('d M Y, g:i A'))]) !!}
+                                        @break
+                                    @endif
                                     {!! __('<strong>Cancelled by you</strong> on :date. The time slot was released.', ['date' => e($booking->cancelled_at?->translatedFormat('d M Y, g:i A'))]) !!}
                                     @if ($booking->cancellation_reason)
                                         <span class="cancel-reason">{{ __('Reason: :reason', ['reason' => __($booking->cancellation_reason)]) }}</span>

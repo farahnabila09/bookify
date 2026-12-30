@@ -786,7 +786,7 @@
                             type="date"
                             name="booking_date"
                             min="{{ date('Y-m-d') }}"
-                            value="{{ old('booking_date') }}"
+                            value="{{ old('booking_date', $prefill['booking_date'] ?? null) }}"
                             required
                         >
 
@@ -832,7 +832,7 @@
 
                                 <option
                                     value="{{ $time }}"
-                                    @selected(old('start_time') === $time)
+                                    @selected(old('start_time', $prefill['start_time'] ?? null) === $time)
                                 >
                                     {{ $time }}
                                 </option>
@@ -867,7 +867,7 @@
 
                                 <option
                                     value="{{ $time }}"
-                                    @selected(old('end_time') === $time)
+                                    @selected(old('end_time', $prefill['end_time'] ?? null) === $time)
                                 >
                                     {{ $time }}
                                 </option>

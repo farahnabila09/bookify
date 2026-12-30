@@ -5,8 +5,10 @@ namespace Tests\Feature;
 use App\Models\Booking;
 use App\Models\Facility;
 use App\Models\User;
+use App\Notifications\BookingCancelledFacilityRemoved;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -221,81 +223,96 @@ class AdminFacilityTest extends TestCase
         $this->actingAs($this->admin)
             ->get(route('admin.facilities.delete', $facility))
             ->assertOk()
-            ->assertSee('Move to Seminar Setara')
-            ->assertSee('Best match');
+            ->assertSee('Rooms we will suggest to the student')
+            ->assertSee('Seminar Setara')
+            ->assertSee('Cancel bookings, email students &amp; delete', false)
+            ->assertDontSee('Seminar Sibuk');
     }
 
-    public function test_deleting_moves_upcoming_bookings_to_the_chosen_rooms(): void
+    public function test_deleting_cancels_upcoming_bookings_and_emails_rooms_without_moving_them(): void
     {
-        $facility = Facility::factory()->create();
-        $target = Facility::factory()->create();
-        $moveMe = $this->bookingFor($facility, '09:00', '10:00');
-        $cancelMe = $this->bookingFor($facility, '11:00', '12:00', 'approved');
+        Notification::fake();
+
+        $facility = Facility::factory()->create(['category' => 'Seminar Room']);
+        $other = Facility::factory()->create(['name' => 'Seminar Ganti', 'category' => 'Seminar Room']);
+        $pending = $this->bookingFor($facility, '09:00', '10:00');
+        $approved = $this->bookingFor($facility, '11:00', '12:00', 'approved');
         $past = $this->bookingFor($facility, '09:00', '10:00', 'approved', -3);
 
         $this->actingAs($this->admin)
-            ->delete(route('admin.facilities.destroy', $facility), [
-                'reassign' => [$moveMe->id => (string) $target->id, $cancelMe->id => 'cancel'],
-            ])
+            ->delete(route('admin.facilities.destroy', $facility))
             ->assertRedirect(route('admin.facilities.index'))
             ->assertSessionHas('success');
 
         $this->assertSoftDeleted($facility);
-        $this->assertSame($target->id, $moveMe->fresh()->facility_id);
-        $this->assertSame('pending', $moveMe->fresh()->status);
-        $this->assertSame('rejected', $cancelMe->fresh()->status);
+
+        foreach ([$pending, $approved] as $booking) {
+            $booking->refresh();
+            $this->assertSame('cancelled', $booking->status);
+            $this->assertSame($facility->id, $booking->facility_id, 'The booking is not moved to another room');
+            $this->assertTrue($booking->wasCancelledForFacilityRemoval());
+
+            Notification::assertSentTo(
+                $booking->user,
+                BookingCancelledFacilityRemoved::class,
+                fn (BookingCancelledFacilityRemoved $notification) => $notification->suggestions->pluck('id')->all() === [$other->id],
+            );
+        }
 
         // Past booking history stays with the deleted facility and still shows its name
-        $this->assertSame($facility->id, $past->fresh()->facility_id);
+        $this->assertSame('approved', $past->fresh()->status);
         $this->assertSame($facility->name, $past->fresh()->facility->name);
+        Notification::assertNotSentTo($past->user, BookingCancelledFacilityRemoved::class);
     }
 
-    public function test_cannot_delete_without_choosing_for_every_booking(): void
+    public function test_the_email_links_to_the_booking_form_with_the_same_date_and_time(): void
     {
         $facility = Facility::factory()->create();
-        $this->bookingFor($facility);
+        $other = Facility::factory()->create(['name' => 'Seminar Ganti']);
+        $booking = $this->bookingFor($facility, '09:00', '11:00');
 
-        $this->actingAs($this->admin)
-            ->delete(route('admin.facilities.destroy', $facility), [])
-            ->assertSessionHasErrors();
+        $mail = (new BookingCancelledFacilityRemoved($booking, collect([$other])))->toMail($booking->user);
+        $text = implode("\n", $mail->introLines);
+        $link = route('bookings.create', ['facility' => $other, 'date' => $booking->booking_date->toDateString(), 'start' => '09:00', 'end' => '11:00']);
 
-        $this->assertNotSoftDeleted($facility);
+        $this->assertSame('Your booking was cancelled: facility no longer available', $mail->subject);
+        $this->assertStringContainsString('Seminar Ganti', $text);
+        $this->assertStringContainsString($link, $text);
+
+        $this->actingAs($booking->user)
+            ->get($link)
+            ->assertOk()
+            ->assertSee('value="'.$booking->booking_date->toDateString().'"', false)
+            ->assertSee('value="09:00"'."\n".'                                    selected', false)
+            ->assertSee('value="11:00"'."\n".'                                    selected', false);
     }
 
-    public function test_cannot_move_a_booking_into_a_room_that_became_busy(): void
+    public function test_suggested_rooms_must_be_open_at_that_time(): void
     {
         $facility = Facility::factory()->create();
-        $target = Facility::factory()->create();
-        $booking = $this->bookingFor($facility, '09:00', '10:00');
-        $this->bookingFor($target, '09:30', '10:30', 'approved');
+        $booking = $this->bookingFor($facility, '16:00', '18:00');
+        $weekday = $booking->booking_date->isoWeekday();
 
-        $this->actingAs($this->admin)
-            ->delete(route('admin.facilities.destroy', $facility), [
-                'reassign' => [$booking->id => (string) $target->id],
-            ])
-            ->assertSessionHasErrors("reassign.{$booking->id}");
+        Facility::factory()->create(['name' => 'Tutup Awal', 'booking_closes_hour' => 17]);
+        Facility::factory()->create(['name' => 'Tutup Hari Itu', 'closed_weekdays' => [$weekday]]);
+        $open = Facility::factory()->create(['name' => 'Buka Lewat', 'booking_closes_hour' => 22]);
 
-        $this->assertNotSoftDeleted($facility);
-        $this->assertSame($facility->id, $booking->fresh()->facility_id);
+        $this->assertSame([$open->id], $facility->alternativesFor($booking)->pluck('id')->all());
     }
 
-    public function test_two_bookings_cannot_be_moved_into_the_same_slot(): void
+    public function test_my_bookings_says_the_facility_was_removed(): void
     {
+        Notification::fake();
+
         $facility = Facility::factory()->create();
-        $target = Facility::factory()->create();
-        $other = Facility::factory()->create();
-        $first = $this->bookingFor($facility, '09:00', '10:00');
-        $second = $this->bookingFor($other, '09:00', '10:00');
-        // Same time, same original room is impossible, so simulate with a booking moved in first
-        $second->update(['facility_id' => $facility->id, 'status' => 'approved']);
+        $booking = $this->bookingFor($facility);
 
-        $this->actingAs($this->admin)
-            ->delete(route('admin.facilities.destroy', $facility), [
-                'reassign' => [$first->id => (string) $target->id, $second->id => (string) $target->id],
-            ])
-            ->assertSessionHasErrors();
+        $this->actingAs($this->admin)->delete(route('admin.facilities.destroy', $facility));
 
-        $this->assertNotSoftDeleted($facility);
-        $this->assertSame($facility->id, $first->fresh()->facility_id);
+        $this->actingAs($booking->user)
+            ->get(route('bookings.index'))
+            ->assertOk()
+            ->assertSee('Cancelled – facility no longer available.')
+            ->assertDontSee('Cancelled by you');
     }
 }

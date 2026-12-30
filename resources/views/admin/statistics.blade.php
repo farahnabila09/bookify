@@ -329,7 +329,7 @@
                                     <th class="num">Pending</th>
                                     <th class="num">Last {{ $recentDays }} days</th>
                                     <th class="num">Students</th>
-                                    <th class="num">Share</th>
+                                    <th class="num">% of bookings</th>
                                 </tr>
                             </thead>
                             <tbody>

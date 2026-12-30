@@ -246,6 +246,19 @@ class Facility extends Model
     }
 
     /**
+     * Whether students could book this facility on $date from $startTime to $endTime:
+     * it is listed as available, not closed that day and the time fits its booking hours.
+     * Other bookings are not checked here; see isFreeAt().
+     */
+    public function isOpenFor(string $date, string $startTime, string $endTime): bool
+    {
+        return $this->is_available
+            && ! $this->isWalkIn()
+            && $this->closureReasonOn($date) === null
+            && $this->isWithinBookingHours($startTime, $endTime);
+    }
+
+    /**
      * Whether a walk-in space is open right now, or null when its hours are not set.
      */
     public function isOpenNow(): ?bool
@@ -518,7 +531,7 @@ class Facility extends Model
     }
 
     /**
-     * Suggest other available facilities that are free at the booking's time,
+     * Suggest other available facilities that are open and free at the booking's time,
      * best match first: same category, then same campus, then enough capacity, then closest capacity.
      * Walk-in spaces are never suggested because they cannot be booked.
      *
@@ -534,7 +547,8 @@ class Facility extends Model
             ->where('is_available', true)
             ->bookable()
             ->get()
-            ->filter(fn (Facility $other) => $other->isFreeAt($date, $booking->start_time, $booking->end_time))
+            ->filter(fn (Facility $other) => $other->isOpenFor($date, $booking->start_time, $booking->end_time)
+                && $other->isFreeAt($date, $booking->start_time, $booking->end_time))
             ->sortBy([
                 fn (Facility $a, Facility $b) => ($b->category === $this->category) <=> ($a->category === $this->category),
                 fn (Facility $a, Facility $b) => ($b->campus === $this->campus) <=> ($a->campus === $this->campus),

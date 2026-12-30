@@ -63,6 +63,12 @@ class Booking extends Model
 
     public const ACTIVE_STATUSES = ['pending', 'approved'];
 
+    /**
+     * Saved as the cancellation reason when an admin deletes the facility,
+     * so pages can tell it apart from a booking the student cancelled.
+     */
+    public const FACILITY_REMOVED_REASON = 'The facility is no longer available.';
+
     protected $fillable = [
         'user_id',
         'facility_id',
@@ -92,6 +98,14 @@ class Booking extends Model
             'expired_at' => 'datetime',
             'cancelled_at' => 'datetime',
         ];
+    }
+
+    /**
+     * Whether the booking was cancelled because an admin deleted the facility, not by the student.
+     */
+    public function wasCancelledForFacilityRemoval(): bool
+    {
+        return $this->status === 'cancelled' && $this->cancellation_reason === self::FACILITY_REMOVED_REASON;
     }
 
     public function facility(): BelongsTo

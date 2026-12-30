@@ -60,7 +60,7 @@ class BookingProofSlipTest extends TestCase
             ->assertSee('Gelanggang Bola Jaring')
             ->assertSee('Friday, 5 March 2027')
             ->assertSee('2:00 PM – 4:00 PM')
-            ->assertSee('Aina Sofea')
+            ->assertSee('AINA SOFEA')
             ->assertSee('Download PDF');
     }
 

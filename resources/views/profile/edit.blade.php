@@ -3,6 +3,10 @@
 @section('title', __('My Profile'))
 
 @section('styles')
+    /* Names are saved in capital letters, so show them that way while typing */
+    html body input#name { text-transform: uppercase; }
+    html body input#name::placeholder { text-transform: none; }
+
     .profile-grid {
         display: grid;
         grid-template-columns: 320px 1fr;

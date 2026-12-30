@@ -23,7 +23,7 @@ class ProfileTest extends TestCase
         $this->actingAs($student)
             ->get(route('profile.edit'))
             ->assertOk()
-            ->assertSee('Farah Nabila')
+            ->assertSee('FARAH NABILA')
             ->assertSee('farah@siswa.upsi.edu.my')
             ->assertSee('Change password');
     }
@@ -50,7 +50,7 @@ class ProfileTest extends TestCase
             ->assertSessionHas('profile_status');
 
         $student->refresh();
-        $this->assertSame('Farah Nabila Binti Ahmad', $student->name);
+        $this->assertSame('FARAH NABILA BINTI AHMAD', $student->name);
         $this->assertSame('farah@siswa.upsi.edu.my', $student->email);
         $this->assertSame('student', $student->role);
     }

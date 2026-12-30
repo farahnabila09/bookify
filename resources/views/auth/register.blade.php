@@ -3,6 +3,12 @@
 @section('title', 'Register')
 
 @section('content')
+    <style>
+        /* Names are saved in capital letters, so show them that way while typing */
+        html body input#name { text-transform: uppercase; }
+        html body input#name::placeholder { text-transform: none; }
+    </style>
+
     <span class="eyebrow"><x-icon name="cap" /> UPSI students only</span>
     <h1>Create your account</h1>
     <p class="subtitle">Register with your UPSI student email to start booking facilities.</p>
