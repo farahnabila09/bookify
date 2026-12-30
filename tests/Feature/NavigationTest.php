@@ -88,18 +88,18 @@ class NavigationTest extends TestCase
         $this->get(route('bookings.create', $facility));
 
         $this->post(route('login.submit'), ['email' => $admin->email, 'password' => 'password'])
-            ->assertRedirect(route('admin.bookings'));
+            ->assertRedirect(route('facilities.walk-in'));
     }
 
-    public function test_after_login_student_lands_on_homepage_with_facilities(): void
+    public function test_after_login_student_lands_on_explore(): void
     {
         $this->makeFacility();
         $student = User::factory()->create();
 
         $this->post(route('login.submit'), ['email' => $student->email, 'password' => 'password'])
-            ->assertRedirect(route('home'));
+            ->assertRedirect(route('facilities.walk-in'));
 
-        $this->get(route('home'))->assertOk()->assertSee('Bilik Seminar A');
+        $this->get(route('facilities.walk-in'))->assertOk();
     }
 
     public function test_student_sees_student_menu_and_logout(): void

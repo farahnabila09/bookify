@@ -535,6 +535,44 @@
         html body .page .form-card .booking-rules { background: rgba(238, 244, 252, .6); border-color: rgba(255, 255, 255, .8); }
         html body .page .form-card select.is-clash { border-color: #b3261e; box-shadow: 0 0 0 3px rgba(179, 38, 30, .15); }
 
+        /* "View schedule" button and the two-day room usage pop-up */
+        .schedule-open { display: inline-flex; align-items: center; gap: 8px; align-self: flex-start; min-height: 42px; margin-top: 10px; padding: 0 16px; border-radius: 12px; border: 1.5px solid #173f78; background: #ffffff; color: #173f78; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+        .schedule-open:hover { background: #eef4ff; }
+        .schedule-open:focus-visible, .sched-cell:focus-visible, .sched-nav:focus-visible { outline: 3px solid #f5c542; outline-offset: 2px; }
+        .sched-backdrop[hidden] { display: none; }
+        html body .bk-frame.sched-frame { width: min(620px, 100%); text-align: left; }
+        html body .bk-frame > .bk-inner.sched-inner { align-items: stretch; text-align: left; gap: 12px; padding: 40px 28px 22px; }
+        .sched-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding-left: 18px; }
+        .sched-title { margin: 0; font-family: 'Source Serif 4', serif; font-size: 23px; color: #0c2750; }
+        .sched-sub { margin: 3px 0 0; font-size: 13.5px; font-weight: 500; color: #33415a; }
+        .sched-close { flex: none; width: 42px; height: 42px; border: 0; border-radius: 50%; background: #eef2f8; color: #0c2750; display: grid; place-items: center; cursor: pointer; }
+        .sched-weeknav { display: flex; align-items: center; justify-content: center; gap: 14px; font-size: 15px; font-weight: 700; color: #0c2750; }
+        .sched-nav { width: 40px; height: 40px; border-radius: 50%; border: 1.5px solid #c9d5e6; background: #ffffff; color: #173f78; display: grid; place-items: center; cursor: pointer; }
+        .sched-nav:disabled { opacity: .4; cursor: not-allowed; }
+        .sched-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 16px; font-size: 12.5px; font-weight: 600; color: #33415a; }
+        .sched-legend span { display: inline-flex; align-items: center; gap: 6px; }
+        .sched-legend i { width: 14px; height: 14px; border-radius: 4px; }
+        .sched-scroll { overflow-x: auto; }
+        .sched-grid { display: grid; grid-template-columns: 118px repeat(2, minmax(120px, 1fr)); gap: 5px; }
+        .sched-colhead { padding: 7px 4px; border-radius: 8px; background: #d5ece9; color: #0c2750; text-align: center; font-size: 12.5px; font-weight: 700; line-height: 1.3; }
+        .sched-colhead.is-chosen { background: #173f78; color: #ffffff; }
+        .sched-time { display: flex; align-items: center; padding: 0 6px; border-radius: 8px; background: #f2f5fa; color: #14223b; font-size: 12.5px; font-weight: 600; font-variant-numeric: tabular-nums; }
+        .sched-cell { min-height: 38px; padding: 0 4px; border-radius: 10px; font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; }
+        .sched-cell:disabled { cursor: not-allowed; }
+        .sched-cell.is-free, .sched-legend .is-free { background: #e6f6ed; border: 1.5px solid #1f9d5a; color: #14532d; }
+        .sched-cell.is-free:hover { background: #d3f0df; }
+        .sched-cell.is-chosen, .sched-legend .is-chosen { background: #f5c542; border: 1.5px solid #e2b13c; color: #0c2750; }
+        .sched-cell.is-pending, .sched-legend .is-pending { background: #fff1c9; border: 1.5px dashed #b7791f; color: #5a4300; }
+        .sched-cell.is-approved, .sched-legend .is-approved { background: #e3e7ee; border: 1.5px solid #8a94a6; color: #3a4456; }
+        .sched-cell.is-mine, .sched-legend .is-mine { background: #e8f0fc; border: 1.5px solid #1d5fbf; color: #173f78; }
+        .sched-cell.is-break, .sched-cell.is-closed, .sched-cell.is-past, .sched-legend .is-break { background: repeating-linear-gradient(135deg, #eef1f6 0 6px, #e1e6ee 6px 12px); border: 1.5px solid #dfe4ec; color: #4a5568; }
+        .sched-status { margin: 0; min-height: 20px; font-size: 14px; font-weight: 600; color: #33415a; }
+        .sched-status.is-ready { color: #14532d; }
+        html body .bk-frame .sched-foot { justify-content: flex-end; }
+        html body .bk-frame .sched-foot .bk-btn1, html body .bk-frame .sched-foot .bk-btn2 { flex: 0 1 220px; }
+        html body .bk-frame .sched-foot .bk-btn1:disabled { opacity: .5; cursor: not-allowed; }
+        @media (prefers-reduced-motion: reduce) { .sched-cell { transition: none; } }
+
         @auth
             @if (auth()->user()->prefersDarkMode())
                 /* Navy-to-gold veil thin enough for the campus photo to show through the glass */
@@ -564,6 +602,20 @@
                 html body .page .form-card textarea::placeholder { color: #d3ddf0; }
                 html body .page .form-card .booking-rules { background: rgba(255, 255, 255, .08); border-color: rgba(255, 255, 255, .22); color: #e2e9f7; }
                 html body main.page .form-card select.is-clash { border-color: #ff8f8f !important; box-shadow: 0 0 0 3px rgba(255, 107, 107, .25) !important; }
+
+                html body .schedule-open { background: rgba(255, 255, 255, .08); border-color: rgba(247, 217, 130, .7); color: #f7d982; }
+                html body .sched-title, html body .sched-weeknav { color: #ffffff; }
+                html body .sched-sub, html body .sched-legend, html body .sched-status { color: #dde6f5; }
+                html body .sched-status.is-ready { color: #8ff0bf; }
+                html body .sched-close, html body .sched-nav { background: rgba(255, 255, 255, .1); border-color: rgba(255, 255, 255, .3); color: #ffffff; }
+                html body .sched-colhead { background: rgba(255, 255, 255, .14); color: #ffffff; }
+                html body .sched-colhead.is-chosen { background: #f5c542; color: #0c2750; }
+                html body .sched-time { background: rgba(255, 255, 255, .08); color: #e2e9f7; }
+                html body .sched-cell.is-free, html body .sched-legend .is-free { background: rgba(95, 224, 160, .16); border-color: #5fe0a0; color: #c9f7df; }
+                html body .sched-cell.is-pending, html body .sched-legend .is-pending { background: rgba(255, 200, 87, .16); border-color: #ffc857; color: #ffe3a3; }
+                html body .sched-cell.is-approved, html body .sched-legend .is-approved { background: rgba(208, 214, 226, .14); border-color: #9aa3b2; color: #e2e7ef; }
+                html body .sched-cell.is-mine, html body .sched-legend .is-mine { background: rgba(120, 170, 255, .18); border-color: #8fb6ff; color: #d6e4ff; }
+                html body .sched-cell.is-break, html body .sched-cell.is-closed, html body .sched-cell.is-past, html body .sched-legend .is-break { background: repeating-linear-gradient(135deg, rgba(255,255,255,.06) 0 6px, rgba(255,255,255,.12) 6px 12px); border-color: rgba(255, 255, 255, .18); color: #c3cde0; }
             @endif
         @endauth
     </style>
@@ -751,6 +803,10 @@
                                 ])->filter()->implode(' · ') }}
                             </span>
                         @endif
+
+                        <button type="button" class="schedule-open" id="scheduleOpen" aria-haspopup="dialog" aria-controls="scheduleModal">
+                            <x-icon name="calendar" /> {{ __('View schedule') }}
+                        </button>
 
                         @error('booking_date')
                             <p class="error">{{ $message }}</p>
@@ -1071,6 +1127,323 @@
             changeButton.focus();
             window.BookifyPopup.play('warning');
 
+        })();
+    </script>
+
+    {{-- "View schedule": two days of free and taken times for this facility --}}
+    <div class="sched-backdrop clash-backdrop bk-backdrop" id="scheduleModal" role="dialog" aria-modal="true" aria-labelledby="scheduleTitle" hidden
+         data-url="{{ route('facilities.schedule', $facility) }}">
+        <div class="bk-frame sched-frame">
+            @include('partials.popup-decor')
+            <div class="bk-inner sched-inner">
+                <div class="sched-head">
+                    <div>
+                        <h2 id="scheduleTitle" class="sched-title">{{ __('Room usage schedule') }} · {{ $facility->name }}</h2>
+                        <p class="sched-sub">{{ __('Tap a free slot to choose it. Tap a later free slot to make your booking longer.') }}</p>
+                    </div>
+                    <button type="button" class="sched-close" data-schedule-close aria-label="{{ __('Close schedule') }}">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+                    </button>
+                </div>
+
+                <div class="sched-weeknav">
+                    <button type="button" class="sched-nav" id="schedulePrev" aria-label="{{ __('Earlier days') }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
+                    <span id="scheduleWeek" aria-live="polite">…</span>
+                    <button type="button" class="sched-nav" id="scheduleNext" aria-label="{{ __('Later days') }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+                </div>
+
+                <div class="sched-legend">
+                    <span><i class="is-free"></i>{{ __('Free') }}</span>
+                    <span><i class="is-chosen"></i>{{ __('Your choice') }}</span>
+                    <span><i class="is-pending"></i>{{ __('Booked · waiting for approval') }}</span>
+                    <span><i class="is-approved"></i>{{ __('Booked · approved') }}</span>
+                    <span><i class="is-mine"></i>{{ __('Your booking') }}</span>
+                    <span><i class="is-break"></i>{{ __('Not available') }}</span>
+                </div>
+
+                <div class="sched-scroll">
+                    <div class="sched-grid" id="scheduleGrid"></div>
+                </div>
+
+                <p class="sched-status" id="scheduleStatus" role="status"></p>
+
+                <div class="bk-btns sched-foot">
+                    <button type="button" class="bk-btn2" data-schedule-close>{{ __('Close') }}</button>
+                    <button type="button" class="bk-btn1" id="scheduleUse" disabled>{{ __('Use this time') }}</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /*
+         * "View schedule": loads two days of slots (today and tomorrow first), lets the student pick a free
+         * run of hours and copies the choice into the date and time fields.
+         * The server checks the time again when the form is sent.
+         */
+        (function () {
+            const modal = document.getElementById('scheduleModal');
+            const openButton = document.getElementById('scheduleOpen');
+
+            if (!modal || !openButton) {
+                return;
+            }
+
+            const grid = document.getElementById('scheduleGrid');
+            const weekLabel = document.getElementById('scheduleWeek');
+            const status = document.getElementById('scheduleStatus');
+            const prevButton = document.getElementById('schedulePrev');
+            const nextButton = document.getElementById('scheduleNext');
+            const useButton = document.getElementById('scheduleUse');
+            const dateInput = document.getElementById('booking_date');
+            const startSelect = document.getElementById('start_time');
+            const endSelect = document.getElementById('end_time');
+            const text = {{ \Illuminate\Support\Js::from([
+                'time' => __('Time'),
+                'loading' => __('Loading the schedule…'),
+                'failed' => __('The schedule could not be loaded. Please try again.'),
+                'pick' => __('Choose a free slot.'),
+                'chosen' => __('Your booking: :day, :start – :end. This time is free.'),
+                'labels' => [
+                    'free' => '',
+                    'pending' => __('Pending'),
+                    'approved' => __('Booked'),
+                    'mine' => __('Yours'),
+                    'break' => __('Break'),
+                    'closed' => __('Closed'),
+                    'past' => __('Too soon'),
+                ],
+                'titles' => [
+                    'free' => __('Free'),
+                    'pending' => __('Booked · waiting for approval'),
+                    'approved' => __('Booked · approved'),
+                    'mine' => __('Your booking'),
+                    'break' => __('Lunch break'),
+                    'closed' => __('Closed'),
+                    'past' => __('Too soon to book'),
+                ],
+            ]) }};
+            let data = null;
+            let choice = null;
+            let opener = null;
+
+            function isFree(dayIndex, slotIndex) {
+                const slot = data.days[dayIndex] && data.days[dayIndex].slots[slotIndex];
+
+                return Boolean(slot) && slot.state === 'free';
+            }
+
+            function runIsFree(dayIndex, from, to) {
+                for (let index = from; index <= to; index++) {
+                    if (!isFree(dayIndex, index)) {
+                        return false;
+                    }
+                }
+
+                return true;
+            }
+
+            function pick(dayIndex, slotIndex) {
+                const date = data.days[dayIndex].date;
+
+                if (choice && choice.date === date && slotIndex > choice.from && runIsFree(dayIndex, choice.from, slotIndex)) {
+                    choice.to = slotIndex;
+                } else {
+                    choice = { date, from: slotIndex, to: slotIndex };
+                }
+
+                const day = data.days[dayIndex];
+                choice.dayText = day.weekday + ' ' + day.label;
+                choice.start = day.slots[choice.from].start;
+                choice.end = day.slots[choice.to].end;
+
+                render();
+            }
+
+            function render() {
+                grid.replaceChildren();
+
+                const corner = document.createElement('div');
+                corner.className = 'sched-colhead';
+                corner.textContent = text.time;
+                grid.append(corner);
+
+                data.days.forEach(day => {
+                    const head = document.createElement('div');
+                    head.className = 'sched-colhead' + (choice && choice.date === day.date ? ' is-chosen' : '');
+                    head.textContent = day.weekday + ' ' + day.label;
+                    grid.append(head);
+                });
+
+                data.days[0].slots.forEach((firstDaySlot, slotIndex) => {
+                    const time = document.createElement('div');
+                    time.className = 'sched-time';
+                    time.textContent = firstDaySlot.start + ' – ' + firstDaySlot.end;
+                    grid.append(time);
+
+                    data.days.forEach((day, dayIndex) => {
+                        const slot = day.slots[slotIndex];
+                        const chosen = choice && choice.date === day.date && slotIndex >= choice.from && slotIndex <= choice.to;
+                        const state = chosen ? 'chosen' : slot.state;
+                        const cell = document.createElement('button');
+                        const title = chosen ? @json(__('Your choice')) : (day.closed && slot.state === 'closed' ? day.closed : text.titles[slot.state]);
+
+                        cell.type = 'button';
+                        cell.className = 'sched-cell is-' + state;
+                        cell.textContent = chosen ? @json(__('Your choice')) : text.labels[slot.state];
+                        cell.title = title;
+                        cell.setAttribute('aria-label', day.weekday + ' ' + day.label + ', ' + slot.start + ' – ' + slot.end + ': ' + title);
+                        cell.disabled = slot.state !== 'free';
+
+                        if (chosen) {
+                            cell.setAttribute('aria-pressed', 'true');
+                        }
+
+                        cell.addEventListener('click', () => pick(dayIndex, slotIndex));
+                        grid.append(cell);
+                    });
+                });
+
+                weekLabel.textContent = data.label;
+                prevButton.disabled = !data.previous;
+
+                // The choice stays even while the student looks at other days
+                if (choice) {
+                    status.textContent = text.chosen
+                        .replace(':day', choice.dayText)
+                        .replace(':start', choice.start)
+                        .replace(':end', choice.end);
+                    status.classList.add('is-ready');
+                } else {
+                    status.textContent = text.pick;
+                    status.classList.remove('is-ready');
+                }
+
+                useButton.disabled = !choice;
+            }
+
+            function load(firstDay) {
+                status.textContent = text.loading;
+                status.classList.remove('is-ready');
+
+                const url = new URL(modal.dataset.url, window.location.origin);
+
+                if (firstDay) {
+                    url.searchParams.set('from', firstDay);
+                }
+
+                return fetch(url, { headers: { Accept: 'application/json' }, credentials: 'same-origin' })
+                    .then(response => {
+                        if (!response.ok) {
+                            throw new Error(response.status);
+                        }
+
+                        return response.json();
+                    })
+                    .then(json => {
+                        data = json;
+
+                        // Keep a choice only if it is still free
+                        if (choice) {
+                            const dayIndex = data.days.findIndex(day => day.date === choice.date);
+
+                            if (dayIndex !== -1 && !runIsFree(dayIndex, choice.from, choice.to)) {
+                                choice = null;
+                            }
+                        }
+
+                        render();
+                    })
+                    .catch(() => {
+                        status.textContent = text.failed;
+                    });
+            }
+
+            function choiceFromForm() {
+                if (!dateInput.value || !startSelect.value || !endSelect.value) {
+                    return null;
+                }
+
+                const from = parseInt(startSelect.value, 10) - 8;
+                const to = parseInt(endSelect.value, 10) - 9;
+
+                if (to < from) {
+                    return null;
+                }
+
+                const shownDate = document.getElementById('bookingDateText');
+
+                return {
+                    date: dateInput.value,
+                    from,
+                    to,
+                    dayText: shownDate && shownDate.textContent.trim() ? shownDate.textContent.trim() : dateInput.value,
+                    start: startSelect.value,
+                    end: endSelect.value,
+                };
+            }
+
+            function open() {
+                opener = document.activeElement;
+                choice = choiceFromForm();
+                modal.hidden = false;
+                window.BookifyPopup.play('info');
+                load(null).then(() => {
+                    const target = grid.querySelector('.sched-cell.is-chosen') || grid.querySelector('.sched-cell.is-free') || nextButton;
+                    target.focus();
+                });
+            }
+
+            function close() {
+                window.BookifyPopup.hide(modal, () => {
+                    modal.hidden = true;
+
+                    if (opener) {
+                        opener.focus();
+                    }
+                });
+            }
+
+            function setSelect(select, value) {
+                if (![...select.options].some(option => option.value === value)) {
+                    const option = document.createElement('option');
+                    option.value = value;
+                    option.textContent = value;
+                    select.append(option);
+                }
+
+                select.value = value;
+                select.dispatchEvent(new Event('change', { bubbles: true }));
+            }
+
+            openButton.addEventListener('click', open);
+            prevButton.addEventListener('click', () => data && data.previous && load(data.previous));
+            nextButton.addEventListener('click', () => data && load(data.next));
+
+            useButton.addEventListener('click', () => {
+                if (!choice) {
+                    return;
+                }
+
+                dateInput.value = choice.date;
+                dateInput.dispatchEvent(new Event('change', { bubbles: true }));
+                setSelect(startSelect, choice.start);
+                setSelect(endSelect, choice.end);
+                opener = endSelect;
+                close();
+            });
+
+            modal.querySelectorAll('[data-schedule-close]').forEach(button => button.addEventListener('click', close));
+            modal.addEventListener('click', event => {
+                if (event.target === modal) {
+                    close();
+                }
+            });
+            modal.addEventListener('keydown', event => {
+                if (event.key === 'Escape') {
+                    close();
+                }
+            });
         })();
     </script>
 

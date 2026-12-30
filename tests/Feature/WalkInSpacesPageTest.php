@@ -100,7 +100,7 @@ class WalkInSpacesPageTest extends TestCase
             ->assertSee('Closed · opens 6:00 PM')
             ->assertSee('Showing 2 of 2 spaces')
             ->assertSee('Planning an event instead? <em>Book a room.</em>', false)
-            ->assertSee(route('home').'#facilities', false)
+            ->assertSee('href="'.route('home').'" class="ws-btn ws-btn-red"', false)
             ->assertSee('Hours shown are the usual opening times and may change during exams and breaks.')
             ->assertDontSee('Gelanggang Badminton A1');
     }

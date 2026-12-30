@@ -530,6 +530,8 @@
     @endif
 @endauth
 
+@include('partials.text-outline')
+
 <div class="site-bg" aria-hidden="true"></div>
 
 <nav class="site-nav" aria-label="Main">

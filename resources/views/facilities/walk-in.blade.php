@@ -1927,7 +1927,7 @@
         <section class="ws-cta" aria-labelledby="wsCtaTitle">
             <div class="ws-wrap ws-cta-inner">
                 <h2 class="ws-h2 ws-cta-title" id="wsCtaTitle">{!! __('Planning an event instead? <em>Book a room.</em>') !!}</h2>
-                <a href="{{ route('home') }}#facilities" class="ws-btn ws-btn-red">{{ __('Browse bookable facilities →') }}</a>
+                <a href="{{ route('home') }}" class="ws-btn ws-btn-red">{{ __('Browse bookable facilities →') }}</a>
             </div>
         </section>
 

@@ -10,6 +10,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
@@ -113,21 +114,31 @@ class BookingController extends Controller
                 ->withInput();
         }
 
-        if (! $facility->isFreeAt($validated['booking_date'], $validated['start_time'], $validated['end_time'])) {
+        // Lock the facility while checking and saving, so two students who press
+        // Submit at the same moment cannot both get the same time
+        $booking = DB::transaction(function () use ($request, $facility, $validated): ?Booking {
+            Facility::whereKey($facility->id)->lockForUpdate()->first();
+
+            if (! $facility->isFreeAt($validated['booking_date'], $validated['start_time'], $validated['end_time'])) {
+                return null;
+            }
+
+            return $request->user()->bookings()->create([
+                ...$validated,
+                'requester_name' => $request->user()->name,
+                'requester_email' => $request->user()->email,
+                'facility_id' => $facility->id,
+                'status' => 'pending',
+            ]);
+        });
+
+        if (! $booking) {
             return back()
                 ->withErrors([
                     'start_time' => __('This facility already has a booking during the selected time. Please choose another time.'),
                 ])
                 ->withInput();
         }
-
-        $booking = $request->user()->bookings()->create([
-            ...$validated,
-            'requester_name' => $request->user()->name,
-            'requester_email' => $request->user()->email,
-            'facility_id' => $facility->id,
-            'status' => 'pending',
-        ]);
 
         $this->notifier->submitted($booking->load('facility', 'user'));
 

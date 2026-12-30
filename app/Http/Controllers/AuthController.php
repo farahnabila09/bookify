@@ -6,6 +6,7 @@ use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 
 class AuthController extends Controller
 {
@@ -26,14 +27,17 @@ class AuthController extends Controller
         if (Auth::attempt($credentials, $request->boolean('remember'))) {
             $request->session()->regenerate();
 
-            if (Auth::user()->role === 'admin') {
-                $request->session()->forget('url.intended');
+            // A student who pressed "Book" before logging in goes straight on to that booking form
+            $intended = (string) $request->session()->get('url.intended', '');
 
-                return redirect()->route('admin.bookings');
+            if (Auth::user()->role !== 'admin' && Str::is(url('facilities/*/book'), $intended)) {
+                return redirect()->intended(route('facilities.walk-in'));
             }
 
-            // Back to the page that asked for a login (e.g. the booking form), else the homepage
-            return redirect()->intended(route('home'));
+            // Everyone else starts at the top of Explore
+            $request->session()->forget('url.intended');
+
+            return redirect()->route('facilities.walk-in');
         }
 
         return back()->withErrors([

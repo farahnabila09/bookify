@@ -527,6 +527,7 @@
         }
     </style>
     @include('partials.popup-theme')
+    @include('partials.text-outline')
 
 </head>
 <body>

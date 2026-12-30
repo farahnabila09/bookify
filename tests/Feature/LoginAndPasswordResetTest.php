@@ -33,18 +33,18 @@ class LoginAndPasswordResetTest extends TestCase
             'remember' => '1',
         ]);
 
-        $response->assertRedirect(route('home'));
+        $response->assertRedirect(route('facilities.walk-in'));
         $this->assertAuthenticatedAs($student);
         $this->assertNotNull($student->fresh()->remember_token);
         $response->assertCookie(auth()->guard()->getRecallerName());
     }
 
-    public function test_admin_is_redirected_to_admin_dashboard(): void
+    public function test_admin_is_redirected_to_explore(): void
     {
         $admin = User::factory()->admin()->create();
 
         $this->post(route('login.submit'), ['email' => $admin->email, 'password' => 'password'])
-            ->assertRedirect(route('admin.bookings'));
+            ->assertRedirect(route('facilities.walk-in'));
     }
 
     public function test_wrong_password_shows_error(): void

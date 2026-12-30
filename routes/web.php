@@ -5,6 +5,7 @@ use App\Http\Controllers\Admin\FacilityStatisticsController;
 use App\Http\Controllers\Admin\PendingCountController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BookingController;
+use App\Http\Controllers\FacilityScheduleController;
 use App\Http\Controllers\PasswordResetController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\WalkInSpaceController;
@@ -82,6 +83,10 @@ Route::middleware('auth')->group(function () {
 
         Route::post('/facilities/{facility}/book', [BookingController::class, 'store'])
             ->name('bookings.store');
+
+        // One week of free and taken slots for the "View schedule" pop-up
+        Route::get('/facilities/{facility}/schedule', FacilityScheduleController::class)
+            ->name('facilities.schedule');
 
         Route::get('/bookings', [BookingController::class, 'index'])
             ->name('bookings.index');
