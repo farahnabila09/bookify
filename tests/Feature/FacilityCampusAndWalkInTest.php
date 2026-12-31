@@ -57,7 +57,7 @@ class FacilityCampusAndWalkInTest extends TestCase
             ->assertSee('Gelanggang Badminton A1')
             ->assertDontSee('Student Lounge')
             ->assertSee('KSAS · Kampus Baru')
-            ->assertSee('upsi-crest.png');
+            ->assertSee('bookify-logo.png');
 
         $this->actingAs($this->student)
             ->get(route('facilities.walk-in'))

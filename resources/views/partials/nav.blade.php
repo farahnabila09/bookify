@@ -60,8 +60,8 @@
     .site-nav-brand span { color: #c62828; }
 
     .site-nav-logo {
-        width: 42px;
-        height: 42px;
+        width: 54px;
+        height: 54px;
         object-fit: contain;
         flex-shrink: 0;
     }
@@ -361,6 +361,7 @@
 
     @media (max-width: 420px) {
         .site-nav-brand { font-size: 23px; }
+        .site-nav-logo { width: 44px; height: 44px; }
         .site-nav-brand small { display: none; }
         .site-nav-profile .site-nav-profile-label { display: none; }
         .site-nav-profile { min-height: 48px; padding-right: 14px; }
@@ -536,7 +537,7 @@
 
 <nav class="site-nav" aria-label="Main">
     <a href="{{ route('home') }}" class="site-nav-brand">
-        <img src="{{ asset('images/upsi-crest.png') }}" alt="UPSI logo" class="site-nav-logo">
+        <img src="{{ asset('images/bookify-logo.png') }}" alt="BOOKIFY logo" class="site-nav-logo">
         <span style="color: inherit;">
             BOOK<span>IFY</span>
             <small>{{ __('Universiti Pendidikan Sultan Idris') }}</small>

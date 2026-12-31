@@ -33,6 +33,7 @@
     /* Navigation */
     html body .site-nav { background: #18233a; border-bottom: 1px solid var(--line); box-shadow: 0 2px 14px rgba(0, 0, 0, .25); }
     html body .site-nav-brand { color: #dbe6fb; }
+    html body .site-nav-logo { background: #ffffff; border-radius: 50%; padding: 3px; }
     html body .site-nav-brand small,
     html body .site-nav-dropdown-head small { color: var(--muted); }
     html body .site-nav-item { color: #dbe6fb; }
