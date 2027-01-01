@@ -1403,7 +1403,8 @@
                 choice = choiceFromForm();
                 modal.hidden = false;
                 window.BookifyPopup.play('info');
-                load(null).then(() => {
+                // Start at the date the student already picked, so that day is shown first
+                load(dateInput.value || null).then(() => {
                     const target = grid.querySelector('.sched-cell.is-chosen') || grid.querySelector('.sched-cell.is-free') || nextButton;
                     target.focus();
                 });
