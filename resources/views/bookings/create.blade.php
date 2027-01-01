@@ -572,6 +572,16 @@
         html body .bk-frame .sched-foot .bk-btn1, html body .bk-frame .sched-foot .bk-btn2 { flex: 0 1 220px; }
         html body .bk-frame .sched-foot .bk-btn1:disabled { opacity: .5; cursor: not-allowed; }
         @media (prefers-reduced-motion: reduce) { .sched-cell { transition: none; } }
+        /* Keep the slot grid at full height so the pop-up scrolls instead of squashing it */
+        html body .sched-scroll { flex: none; }
+        @media (max-width: 520px) {
+            html body .bk-frame > .bk-inner.sched-inner { padding: 40px 14px 16px; gap: 10px; }
+            html body .sched-head { padding: 26px 0 0; }
+            html body .sched-title { font-size: 19px; }
+            html body .sched-grid { grid-template-columns: 76px repeat(2, minmax(0, 1fr)); gap: 4px; }
+            html body .sched-time { font-size: 11.5px; padding: 0 4px; }
+            html body .bk-frame .sched-foot .bk-btn1, html body .bk-frame .sched-foot .bk-btn2 { flex: none; }
+        }
 
         @auth
             @if (auth()->user()->prefersDarkMode())
